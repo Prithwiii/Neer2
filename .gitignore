@@ -1,0 +1,7 @@
+.env
+/server/bruno_backend_tests
+.env.*
+!.env.example
+build/
+dist/
+*.log
