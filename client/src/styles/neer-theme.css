@@ -249,7 +249,7 @@
 .nx-shell .sidebar-overlay { background: rgba(43, 31, 24, 0.3); backdrop-filter: blur(2px); }
 
 /* --------------------------------------------------------------- intercom */
-
+/*
 .nx .intercom-page { max-width: 860px; }
 .nx .intercom-header { margin-bottom: 20px; }
 .nx .intercom-panel { max-width: none; }
@@ -304,6 +304,7 @@
   .nx-shell .intercom-overlay { padding: 14px; }
   .nx-shell .intercom-call-card { padding: 24px 20px; }
 }
+*/
 
 @media (max-width: 640px) {
   .nx-shell .navbar { height: 64px; padding: 0 16px; }

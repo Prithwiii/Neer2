@@ -1,3 +1,4 @@
+{/*
 import API_URL from "../config/api";
 
 const CAMERA_API = `${API_URL}/api/cameras`;
@@ -75,3 +76,4 @@ export const deleteCamera = async (cameraId, token) => {
 
   return data;
 };
+*/}

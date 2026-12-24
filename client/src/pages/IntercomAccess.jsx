@@ -1,3 +1,4 @@
+{/*
 import { useState } from "react";
 import {
     getIntercomUser,
@@ -168,3 +169,5 @@ const IntercomAccess = () => {
 };
 
 export default IntercomAccess;
+
+*/}

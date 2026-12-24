@@ -1,3 +1,4 @@
+{/*
 import { useState } from "react";
 
 // Renders one camera's feed. Most IP/CCTV cameras expose an MJPEG snapshot
@@ -65,3 +66,4 @@ function CameraFeed({ camera, onToggleStatus, onDelete, canManage }) {
 }
 
 export default CameraFeed;
+*/}

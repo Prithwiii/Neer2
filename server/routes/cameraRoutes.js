@@ -1,3 +1,4 @@
+{/*
 import express from "express";
 import mongoose from "mongoose";
 import Camera from "../models/Camera.js";
@@ -102,3 +103,4 @@ router.delete("/:id", committeeOnly, async (req, res) => {
 });
 
 export default router;
+*/}

@@ -1,3 +1,4 @@
+{/*
 import { useState } from "react";
 
 import IntercomCall from "./IntercomCall";
@@ -48,3 +49,4 @@ const IncomingIntercomCall = ({ call, onClose }) => {
 };
 
 export default IncomingIntercomCall;
+*/}

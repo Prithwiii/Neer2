@@ -1,3 +1,4 @@
+{/*
 import mongoose from "mongoose";
 import { BUILDING_FLOORS } from "./BuildingLocation.js";
 
@@ -31,3 +32,4 @@ const cameraSchema = new mongoose.Schema(
 );
 
 export default mongoose.model("Camera", cameraSchema);
+*/}

@@ -1,3 +1,4 @@
+{/*
 import express from "express";
 import { 
     getIntercomResidents, updateIntercomAccess, getIntercomUser, startIntercomCall,
@@ -29,3 +30,4 @@ router.post(
 );
 
 export default router;
+*/}

@@ -17,8 +17,8 @@ import DashboardHome from "./pages/DashboardHome";
 import BillPayments from "./pages/BillPayments";
 import BuildingLayout from "./pages/BuildingLayout";
 import ManageBuildingLayout from "./pages/ManageBuildingLayout";
-import IntercomAccess from "./pages/IntercomAccess";
-import Intercom from "./pages/Intercom";
+{/*import IntercomAccess from "./pages/IntercomAccess";
+import Intercom from "./pages/Intercom";*/}
 import ContactDirectory from "./pages/ContactDirectory";
 import Flats from "./pages/Flats";
 import HousehelpPostings from "./pages/HousehelpPostings";
@@ -27,7 +27,7 @@ import FamilyExpenses from "./pages/FamilyExpenses";
 import FamilyExpenseSheet from "./pages/FamilyExpenseSheet";
 import LostFound from "./pages/LostFound";
 import LostFoundDetail from "./pages/LostFoundDetail";
-import Surveillance from "./pages/Surveillance";
+//import Surveillance from "./pages/Surveillance";
 import GuestRegistration from "./pages/GuestRegistration";
 import GuestValidation from "./pages/GuestValidation";
 import Maintenance from "./pages/Maintenance";
@@ -289,7 +289,9 @@ function App() {
             }
           />
 
+          
           {/* Intercom */}
+          {/*
           <Route
             path="/intercom"
             element={<Intercom />}
@@ -299,6 +301,7 @@ function App() {
             path="/intercom-access"
             element={<IntercomAccess />}
           />
+          */}
 
           {/* Flats */}
           <Route
@@ -345,6 +348,7 @@ function App() {
           />
 
           {/* Surveillance */}
+          {/*
           <Route
             path="/surveillance"
             element={
@@ -354,6 +358,7 @@ function App() {
               />
             }
           />
+          */}
 
           {/* Alerts */}
           <Route

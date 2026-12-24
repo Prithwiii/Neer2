@@ -1,3 +1,4 @@
+{/*
 import { useState } from "react";
 import { startIntercomCall } from "../services/intercomService";
 import IntercomCall from "../components/IntercomCall";
@@ -78,3 +79,5 @@ const Intercom = () => {
 };
 
 export default Intercom;
+
+*/}

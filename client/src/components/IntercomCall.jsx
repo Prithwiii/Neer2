@@ -1,3 +1,4 @@
+{/*
 import { LiveKitRoom, RoomAudioRenderer, useParticipants, StartAudio } from "@livekit/components-react";
 
 import "@livekit/components-styles";
@@ -52,3 +53,4 @@ const IntercomCall = ({ callData, onEndCall }) => {
 };
 
 export default IntercomCall;
+*/}

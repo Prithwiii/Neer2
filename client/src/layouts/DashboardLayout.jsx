@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
-import {socket, registerIntercomUser} from "../services/intercomSocket";
-import IncomingIntercomCall from "../components/IncomingIntercomCall";
+//import {socket, registerIntercomUser} from "../services/intercomSocket";
+//import IncomingIntercomCall from "../components/IncomingIntercomCall";
 import AlertBanner from "../components/AlertBanner";
 import ChatFab from "../components/ChatFab";
 
@@ -36,7 +36,7 @@ function DashboardLayout({ token, role, onLogout }) {
         setProfile(user);
 
         if (user._id) {
-          registerIntercomUser(user._id);
+          //registerIntercomUser(user._id);
         }
  
       } catch (error) {
@@ -47,6 +47,7 @@ function DashboardLayout({ token, role, onLogout }) {
     loadProfile();
   }, [token]);
 
+  {/*
   useEffect(() => {
     const handleIncomingCall = (call) => {
       setIncomingCall(call);
@@ -58,6 +59,7 @@ function DashboardLayout({ token, role, onLogout }) {
       socket.off("incoming-intercom-call", handleIncomingCall);
     };
   }, []);
+  */}
 
   const closeMenu = () => { setMenuOpen(false); };
 
@@ -67,13 +69,15 @@ function DashboardLayout({ token, role, onLogout }) {
       <AlertBanner />
       <ChatFab />
 
+    {/*
       {role !== "staff" && incomingCall && (
         <IncomingIntercomCall 
           call = {incomingCall}
           onClose={() => setIncomingCall(null)}
         />
       )}
-
+    */}
+    
       <Navbar
         profile={profile}
         onLogout={onLogout}

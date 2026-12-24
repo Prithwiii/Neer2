@@ -1,3 +1,4 @@
+{/*
 import API_URL from "../config/api";
 
 const INTERCOM_API = `${API_URL}/api/intercom`;
@@ -72,3 +73,4 @@ export const startIntercomCall = async (residentEmail) => {
 
     return data;
 };
+*/}

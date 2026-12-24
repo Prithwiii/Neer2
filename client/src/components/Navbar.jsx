@@ -18,10 +18,10 @@ function Navbar({ profile, onLogout, onMenuClick }) {
     "/complaints": "Complaints",
     "/complaints/submit": "Submit Complaint",
     "/complaints/my-flat": "Complaints Against My Flat",
-    "/intercom": "Intercom",
+    
     "/building-layout": "Building Layout",
     "/building-layout/manage": "Manage Building Layout",
-    "/intercom-access": "Intercom Management",
+    
     "/family-expenses": "Family Expenses",
     "/lost-found": "Lost & Found",
     "/contacts": "Contact Directory",
@@ -29,7 +29,8 @@ function Navbar({ profile, onLogout, onMenuClick }) {
     "/househelp": "Househelp Postings",
     "/maintenance": "Maintenance",
   };
-
+  {/*"/intercom": "Intercom",*/}
+  {/*"/intercom-access": "Intercom Management",*/}
   // an exact match wins, otherwise fall back to the longest matching prefix so
   // pages with an id in the url (e.g. /family-expenses/<id>) still get a name
   const matchPageName = (path) => {

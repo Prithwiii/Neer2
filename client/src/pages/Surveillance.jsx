@@ -1,3 +1,4 @@
+{/*
 import { useEffect, useState } from "react";
 
 import FloorSelector from "../components/FloorSelector";
@@ -206,3 +207,4 @@ function Surveillance({ token, role }) {
 }
 
 export default Surveillance;
+*/}

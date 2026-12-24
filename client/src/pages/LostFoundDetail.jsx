@@ -376,7 +376,7 @@ function LostFoundDetail({ token, role }) {
                     {!isOwner && post.status === "Active" && (
                         <p className="privacy-hint">
                             Recognise this item? Reach the poster through the
-                            Contact Directory or the intercom using their flat
+                            Contact Directory using their flat
                             number above.
                         </p>
                     )}

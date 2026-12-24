@@ -99,10 +99,12 @@ function Sidebar({ open, role, onClose }) {
             Building Layout
           </Link>
 
+          {/*
           <Link className={linkClassName("/surveillance")} to="/surveillance" onClick={onClose}>
             {navIcon("◉")}
             Surveillance
           </Link>
+          */}
 
           {role === "committee" && (
             <Link
@@ -125,6 +127,7 @@ function Sidebar({ open, role, onClose }) {
             Contact Directory
           </Link>
 
+          {/*}
           {role === "committee" && (
             <>
               <Link className={linkClassName("/intercom-access")} to="/intercom-access" onClick={onClose}>
@@ -138,6 +141,7 @@ function Sidebar({ open, role, onClose }) {
             {navIcon("◍")}
             Intercom
           </Link>
+          */}  
 
           <Link className={linkClassName("/flats")} to="/flats" onClick={onClose}>
             {navIcon("▦")}
