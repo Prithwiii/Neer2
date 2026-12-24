@@ -2,7 +2,7 @@ console.log("seeding the building layout");
 
 // same DNS override server.js uses, the Atlas SRV lookup fails without it
 import dns from "dns";
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
+dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1"]);
 
 import dotenv from "dotenv";
 dotenv.config();
