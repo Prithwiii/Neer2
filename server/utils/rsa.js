@@ -1,5 +1,6 @@
 // Academic-only textbook RSA; this is intentionally not production security.
 import { randomBytes } from "node:crypto";
+import { sha256 } from "./sha256.js";
 
 const PUBLIC_EXPONENT = 65537n;
 const SMALL_PRIMES = [
@@ -150,6 +151,144 @@ const bigintToBytes = (value) => {
     const hex = value.toString(16);
     const evenHex = hex.length % 2 === 0 ? hex : `0${hex}`;
     return Buffer.from(evenHex, "hex");
+};
+
+const bigintToFixedBytes = (value, length) => {
+    const bytes = bigintToBytes(value);
+    if (bytes.length > length) {
+        throw new Error("RSA value is larger than its modulus encoding");
+    }
+    return Buffer.concat([Buffer.alloc(length - bytes.length), bytes]);
+};
+
+const maskGenerationFunction = (seed, length) => {
+    const blocks = [];
+    for (let counter = 0; counter < Math.ceil(length / 32); counter += 1) {
+        const counterBytes = Buffer.alloc(4);
+        counterBytes.writeUInt32BE(counter);
+        blocks.push(sha256(Buffer.concat([seed, counterBytes])));
+    }
+    return Buffer.concat(blocks).subarray(0, length);
+};
+
+const xorBytes = (left, right) => {
+    if (left.length !== right.length) {
+        throw new Error("OAEP masks must have matching lengths");
+    }
+    const output = Buffer.alloc(left.length);
+    for (let index = 0; index < left.length; index += 1) {
+        output[index] = left[index] ^ right[index];
+    }
+    return output;
+};
+
+export const rsaOaepMaxPlaintextBytes = (modulus) =>
+    Math.ceil(bitLength(BigInt(modulus)) / 8) - 2 * 32 - 2;
+
+export const rsaOaepEncryptText = (text, key) => {
+    if (typeof text !== "string") {
+        throw new Error("RSA plaintext must be a string");
+    }
+
+    const modulus = BigInt(key.n);
+    const encodedLength = Math.ceil(bitLength(modulus) / 8);
+    const hashLength = 32;
+    const message = Buffer.from(text, "utf8");
+    const maxLength = encodedLength - 2 * hashLength - 2;
+    if (maxLength < 0 || message.length > maxLength) {
+        throw new Error(`RSA-OAEP plaintext exceeds ${Math.max(0, maxLength)} bytes`);
+    }
+
+    const dataBlock = Buffer.concat([
+        sha256(Buffer.alloc(0)),
+        Buffer.alloc(maxLength - message.length),
+        Buffer.from([1]),
+        message
+    ]);
+    const seed = randomBytes(hashLength);
+    const maskedDataBlock = xorBytes(
+        dataBlock,
+        maskGenerationFunction(seed, encodedLength - hashLength - 1)
+    );
+    const maskedSeed = xorBytes(
+        seed,
+        maskGenerationFunction(maskedDataBlock, hashLength)
+    );
+    const encodedMessage = Buffer.concat([
+        Buffer.from([0]),
+        maskedSeed,
+        maskedDataBlock
+    ]);
+    const messageInteger = bytesToBigInt(encodedMessage);
+    if (messageInteger >= modulus) {
+        throw new Error("RSA-OAEP encoded message is outside the modulus");
+    }
+
+    return bigintToFixedBytes(
+        modularExponentiation(messageInteger, BigInt(key.e), modulus),
+        encodedLength
+    );
+};
+
+export const rsaOaepDecryptText = (ciphertext, key) => {
+    const modulus = BigInt(key.n);
+    const encodedLength = Math.ceil(bitLength(modulus) / 8);
+    const hashLength = 32;
+    if (
+        !Buffer.isBuffer(ciphertext) ||
+        ciphertext.length !== encodedLength ||
+        encodedLength < 2 * hashLength + 2
+    ) {
+        throw new Error("Invalid RSA-OAEP ciphertext");
+    }
+
+    const encryptedInteger = bytesToBigInt(ciphertext);
+    if (encryptedInteger >= modulus) {
+        throw new Error("Invalid RSA-OAEP ciphertext");
+    }
+
+    const encodedMessage = bigintToFixedBytes(
+        modularExponentiation(encryptedInteger, BigInt(key.d), modulus),
+        encodedLength
+    );
+    if (encodedMessage[0] !== 0) {
+        throw new Error("Invalid RSA-OAEP ciphertext");
+    }
+
+    const maskedSeed = encodedMessage.subarray(1, hashLength + 1);
+    const maskedDataBlock = encodedMessage.subarray(hashLength + 1);
+    const seed = xorBytes(
+        maskedSeed,
+        maskGenerationFunction(maskedDataBlock, hashLength)
+    );
+    const dataBlock = xorBytes(
+        maskedDataBlock,
+        maskGenerationFunction(seed, encodedLength - hashLength - 1)
+    );
+
+    const expectedLabelHash = sha256(Buffer.alloc(0));
+    let labelHashDifference = 0;
+    for (let index = 0; index < hashLength; index += 1) {
+        labelHashDifference |= dataBlock[index] ^ expectedLabelHash[index];
+    }
+    if (labelHashDifference !== 0) {
+        throw new Error("Invalid RSA-OAEP ciphertext");
+    }
+
+    let delimiter = hashLength;
+    while (delimiter < dataBlock.length && dataBlock[delimiter] === 0) {
+        delimiter += 1;
+    }
+    if (delimiter >= dataBlock.length || dataBlock[delimiter] !== 1) {
+        throw new Error("Invalid RSA-OAEP ciphertext");
+    }
+
+    const message = dataBlock.subarray(delimiter + 1);
+    const text = message.toString("utf8");
+    if (!Buffer.from(text, "utf8").equals(message)) {
+        throw new Error("RSA plaintext is not valid UTF-8");
+    }
+    return text;
 };
 
 export const rsaEncryptText = (text, key) => {

@@ -4,10 +4,12 @@ import User from "../models/User.js";
 import BuildingLocation from "../models/BuildingLocation.js";
 import generateToken from "../utils/generateToken.js";
 import { hashPassword, comparePassword } from "../utils/hashPassword.js";
-import {
-    getUserDataLookup,
-    RSA_OAEP_MAX_BYTES
-} from "../services/userDataCrypto.js";
+import { RSA_OAEP_MAX_BYTES } from "../services/userDataCrypto.js";
+
+const normalizeUserValue = (field, value) => {
+    const text = String(value).trim();
+    return field === "email" ? text.toLowerCase() : text;
+};
 
 export const registerUser = async(req, res) => {
 
@@ -62,12 +64,14 @@ export const registerUser = async(req, res) => {
             }
         }
 
-        const existingUser = await User.findOne({
-            $or: [
-                { emailIndex: getUserDataLookup("email", email) },
-                { usernameIndex: getUserDataLookup("username", username) }
-            ]
-        });
+        const existingUsers = await User.find({}, "username email");
+        const normalizedUsername = normalizeUserValue("username", username);
+        const normalizedEmail = normalizeUserValue("email", email);
+        const existingUser = existingUsers.find(
+            (user) =>
+                normalizeUserValue("username", user.username) === normalizedUsername ||
+                normalizeUserValue("email", user.email) === normalizedEmail
+        );
 
         if(existingUser){
 
@@ -132,9 +136,12 @@ export const loginUser = async(req, res) => {
             });
         }
 
-        const user = await User.findOne({
-            emailIndex: getUserDataLookup("email", email)
-        });
+        const normalizedEmail = normalizeUserValue("email", email);
+        const users = await User.find({}, "email password");
+        const user = users.find(
+            (candidate) =>
+                normalizeUserValue("email", candidate.email) === normalizedEmail
+        );
         
         if(!user){
 

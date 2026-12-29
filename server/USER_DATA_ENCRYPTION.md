@@ -1,33 +1,40 @@
 # User profile encryption
 
-The `User` model stores `username`, `email`, and `flatNumber` as RSA-OAEP
-encrypted strings. Exact-match lookups use keyed HMAC-SHA-256 indexes; those
-indexes reveal whether two records have the same normalized value, but not the
-value itself. RSA-OAEP with a 3072-bit key limits each directly encrypted field
-to 318 UTF-8 bytes. Passwords remain bcrypt hashes and are never decrypted.
+The `User` model stores `username`, `email`, and `flatNumber` as custom
+RSA-OAEP ciphertext. The RSA key generation and modular exponentiation are
+implemented in `utils/rsa.js`; OAEP uses the project SHA-256 implementation in
+`utils/sha256.js`. OS-provided random bytes are used for RSA key generation and
+OAEP seeds.
 
-The RSA private key and HMAC key are stored together as an AES-256-GCM
-authenticated ciphertext in MongoDB's `user_data_keyrings` collection. The
-32-byte key that encrypts that keyring must be kept outside MongoDB and outside
-source control, in `USER_DATA_KEY_ENCRYPTION_KEY` (prefer a secrets manager in
-production). Losing that key makes profile data unrecoverable. Do not put it in
-MongoDB or commit it.
+The user-data RSA keyring is wrapped with the existing custom textbook-RSA
+keyring wrapper using `RSA_KEYRING_ROOT_KEYS`. No AES, HMAC, or other symmetric
+encryption is used for user profile data. Since encrypted fields use randomized
+RSA-OAEP, exact-match lookups scan and decrypt user records rather than using
+deterministic lookup indexes. Passwords remain bcrypt hashes; password hashing
+is separate from profile encryption.
 
-## Initial setup and migration
+This custom cryptography is for coursework only and is not suitable for real
+sensitive data. RSA-OAEP with a 3072-bit key limits each directly encrypted
+field to 318 UTF-8 bytes.
 
-1. Back up MongoDB.
-2. Generate a wrapping key with `npm run user-data:generate-master-key` and
-   configure the printed base64 value as `USER_DATA_KEY_ENCRYPTION_KEY` in the
-   runtime environment. Keep a secure backup of that secret.
-3. Run `npm run user-data:setup` to create the RSA keypair and HMAC key and
-   store their encrypted keyring in MongoDB.
-4. Run `npm run user-data:migrate` once to encrypt existing user records and
-   create the HMAC lookup indexes. This command modifies user documents.
-5. Start the server only after the migration succeeds. Startup checks that
-   every existing account is encrypted and refuses to serve requests if it
-   detects plaintext records or cannot decrypt the keyring.
+## Fresh setup
 
-The fields currently encrypted by registration are the profile identifiers
-present in the `User` schema. There is no user phone/contact field in this
-schema yet; if one is added, it should be included in the encryption and
-lookup-index handling before it is accepted by registration.
+The old profile scheme used Node crypto and an AES-wrapped keyring. It is not
+compatible with this custom implementation. The fresh-data reset below deletes
+all user accounts and the old user-data keyring; it does not change the
+separate feature RSA keyring. Other feature collections are left untouched and
+may retain references to deleted user IDs.
+
+1. Stop the server and back up MongoDB if you may need the old accounts.
+2. Ensure `RSA_KEYRING_ROOT_KEYS` is configured and the feature RSA keyring
+   already exists in MongoDB.
+3. From `server`, run `npm run user-data:reset -- --confirm`. This deletes all
+   user accounts, removes the old user-data keyring, and drops its old lookup
+   indexes.
+4. Run `npm run user-data:setup` to generate and RSA-wrap a new custom
+   user-data keyring.
+5. Start the server. New registrations use custom RSA-OAEP encryption.
+
+`USER_DATA_KEY_ENCRYPTION_KEY` is no longer used and can be removed from the
+server environment after the reset. Keep `RSA_KEYRING_ROOT_KEYS` outside source
+control because it contains private RSA key material.

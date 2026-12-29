@@ -18,6 +18,7 @@ import FamilySheet from "../models/FamilySheet.js";
 import FamilyExpense from "../models/FamilyExpense.js";
 import Maintenance from "../models/Maintenance.js";
 import EncryptedKeyring from "../models/EncryptedKeyring.js";
+import User from "../models/User.js";
 
 test("sensitive feature values have no plaintext model paths", () => {
     const models = [
@@ -40,6 +41,13 @@ test("MongoDB keyring model stores only the encrypted payload", () => {
     assert.ok(EncryptedKeyring.schema.path("encryptedData"));
     assert.equal(EncryptedKeyring.schema.path("keys"), undefined);
     assert.equal(EncryptedKeyring.schema.path("privateKey"), undefined);
+});
+
+test("user lookup fields are retained without symmetric database indexes", () => {
+    for (const field of ["usernameIndex", "emailIndex", "flatNumberIndex"]) {
+        assert.ok(User.schema.path(field));
+    }
+    assert.deepEqual(User.schema.indexes(), []);
 });
 
 test("family sheet access remains limited to owner and listed members", () => {

@@ -8,7 +8,7 @@ import { createInitialUserDataKeyring } from "../services/userDataCrypto.js";
 const run = async () => {
     await connectDB();
     const keyId = await createInitialUserDataKeyring();
-    console.log(`Created encrypted user-data keyring (${keyId}).`);
+    console.log(`Created custom RSA user-data keyring (${keyId}).`);
     await mongoose.disconnect();
 };
 

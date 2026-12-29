@@ -24,9 +24,8 @@
     "rsa:import-legacy": "node scripts/importLegacyRsaKeyring.js",
     "rsa:migrate": "node scripts/encryptExistingFeatureData.js --confirm",
     "rsa:reencrypt": "node scripts/reencryptFeatureData.js --confirm",
-    "user-data:generate-master-key": "node scripts/generateUserDataMasterKey.js",
     "user-data:setup": "node scripts/setupUserDataKeys.js",
-    "user-data:migrate": "node scripts/encryptExistingUserData.js --confirm",
+    "user-data:reset": "node scripts/resetUserDataCrypto.js",
     "test": "node --test"
   },
   "devDependencies": {

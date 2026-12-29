@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 import {
     decryptUserField,
     encryptUserField,
-    getUserDataLookup,
     isUserDataCryptoInitialized
 } from "../services/userDataCrypto.js";
 
@@ -65,19 +64,6 @@ const userSchema = new mongoose.Schema(
     }
 );
 
-userSchema.index(
-    { usernameIndex: 1 },
-    { unique: true, name: "username_lookup_unique" }
-);
-userSchema.index(
-    { emailIndex: 1 },
-    { unique: true, name: "email_lookup_unique" }
-);
-userSchema.index(
-    { flatNumberIndex: 1 },
-    { sparse: true, name: "flat_number_lookup" }
-);
-
 userSchema.pre("init", function (rawDocument) {
     for (const field of protectedFields) {
         if (rawDocument[field] !== undefined && rawDocument[field] !== null) {
@@ -96,10 +82,6 @@ userSchema.pre("save", function () {
         if (this.isNew || this.isModified(field)) {
             const value = this.get(field);
             originals[field] = value;
-            this.set(
-                `${field}Index`,
-                value ? getUserDataLookup(field, value) : undefined
-            );
             this._doc[field] = encryptUserField(field, value);
             this.markModified(field);
         }
