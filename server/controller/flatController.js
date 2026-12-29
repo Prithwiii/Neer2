@@ -1,6 +1,5 @@
 import BuildingLocation from "../models/BuildingLocation.js";
 import User from "../models/User.js";
-import { getUserDataLookup } from "../services/userDataCrypto.js";
 
 const VALID_STATES = ["For Sale", "To-Let", "Occupied"];
 
@@ -20,10 +19,9 @@ export const getFlats = async (req, res) => {
         }).sort({floor: 1, flatNumber: 1});
 
         const users = await User.find(
-            {
-                flatNumberIndex: { $exists: true }
-            },
-            "username email role flatNumber" );
+            { role: { $ne: "staff" } },
+            "username email role flatNumber"
+        );
         
         const result = flats.map((flat) => {
             const flatNumber = normalizeFlatNumber(flat.flatNumber);
@@ -82,13 +80,15 @@ export const updateFlatState = async (req, res) => {
         }
 
         if (state === "Occupied") {
-            const hasResident = await User.exists({
-                flatNumberIndex: getUserDataLookup(
-                    "flatNumber",
-                    normalizeFlatNumber(flat.flatNumber)
-                ),
-                role: { $ne: "staff" }
-            });
+            const targetFlatNumber = normalizeFlatNumber(flat.flatNumber);
+            const residents = await User.find(
+                { role: { $ne: "staff" } },
+                "flatNumber"
+            );
+            const hasResident = residents.some(
+                (resident) =>
+                    normalizeFlatNumber(resident.flatNumber) === targetFlatNumber
+            );
 
             if (!hasResident) {
                 return res.status(400).json({
