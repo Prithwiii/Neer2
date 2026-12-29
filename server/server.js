@@ -1,7 +1,6 @@
 console.log("this is from server");
 
-import dns from "dns";
-dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1"]);
+import "./config/dns.js";
 
 import dotenv from "dotenv";
 dotenv.config();
@@ -27,6 +26,7 @@ import lostFoundRoutes from "./routes/lostFoundRoutes.js";
 import maintenanceRoutes from "./routes/maintenanceRoutes.js";
 import messageRoutes from "./routes/messageRoutes.js";
 import alertRoutes from "./routes/alertRoutes.js";
+import cryptoRoutes from "./routes/cryptoRoutes.js";
 
 
 import { initSocket } from "./config/socket.js";
@@ -53,6 +53,7 @@ app.use("/api/lost-found", lostFoundRoutes);
 //app.use("/api/cameras", cameraRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/alerts", alertRoutes);
+app.use("/api/crypto", cryptoRoutes);
 
 
 // Wrap the Express app in a raw HTTP server so Socket.io can attach

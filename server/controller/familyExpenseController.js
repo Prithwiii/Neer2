@@ -3,6 +3,15 @@ import mongoose from "mongoose";
 import FamilySheet from "../models/FamilySheet.js";
 import FamilyExpense, { EXPENSE_CATEGORIES } from "../models/FamilyExpense.js";
 import User from "../models/User.js";
+import {
+    decryptFeatureData,
+    encryptFeatureData
+} from "../services/keyManagement.js";
+import {
+    canEditFamilyExpense,
+    getFamilySheetAccess
+} from "../utils/featureAccess.js";
+import { summarizeExpenses } from "../utils/featureOperations.js";
 
 // only the username and flat number are ever sent back, never the email
 const PERSON_FIELDS = "username flatNumber";
@@ -13,6 +22,39 @@ const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 // money is kept to two decimals so totals never drift
 const round2 = (value) => Math.round(value * 100) / 100;
 
+const presentSheet = async (sheet, extra = {}) => {
+    const stored = sheet.toObject ? sheet.toObject() : sheet;
+    const { encryptedData, ...metadata } = stored;
+    const data = await decryptFeatureData(encryptedData);
+    const memberIds = data.members || [];
+    const memberAccounts = memberIds.length
+        ? await User.find({ _id: { $in: memberIds } }).select(PERSON_FIELDS)
+        : [];
+    const accountsById = new Map(
+        memberAccounts.map((member) => [member._id.toString(), member])
+    );
+    return {
+        ...metadata,
+        ...data,
+        members: memberIds
+            .map((memberId) => accountsById.get(memberId.toString()))
+            .filter(Boolean),
+        ...extra
+    };
+};
+
+const presentExpense = async (expense) => {
+    const stored = expense.toObject ? expense.toObject() : expense;
+    const { encryptedData, ...metadata } = stored;
+    const data = await decryptFeatureData(encryptedData);
+    const addedBy = await User.findById(data.addedBy).select(PERSON_FIELDS);
+    return {
+        ...metadata,
+        ...data,
+        addedBy
+    };
+};
+
 // Loads a sheet and checks the signed in user is allowed to see it. Everything
 // that touches a sheet or its expenses goes through here, so a user outside the
 // family can never reach another family's data.
@@ -22,25 +64,26 @@ const loadSheetForUser = async (sheetId, user) => {
     }
 
     const sheet = await FamilySheet.findById(sheetId)
-        .populate("owner", PERSON_FIELDS)
-        .populate("members", PERSON_FIELDS);
+        .populate("owner", PERSON_FIELDS);
 
     if (!sheet) {
         return { status: 404, message: "Family expense sheet not found" };
     }
 
-    const userId = user._id.toString();
-    const isOwner = sheet.owner._id.toString() === userId;
-    const isMember = sheet.members.some(
-        (member) => member._id.toString() === userId
+    const data = await decryptFeatureData(sheet.encryptedData);
+    data.members = data.members || [];
+    const { isOwner, canAccess } = getFamilySheetAccess(
+        sheet,
+        data.members,
+        user._id
     );
 
-    if (!isOwner && !isMember) {
+    if (!canAccess) {
         // a 404 rather than a 403 so outsiders cannot even confirm the sheet exists
         return { status: 404, message: "Family expense sheet not found" };
     }
 
-    return { sheet, isOwner };
+    return { sheet, isOwner, data };
 };
 
 // validates the fields shared by creating and renaming a sheet
@@ -116,46 +159,43 @@ const readExpenseInput = (body) => {
 // GET the sheets the signed in user owns or has been given access to
 export const getFamilySheets = async (req, res) => {
     try {
-        const sheets = await FamilySheet.find({
-            $or: [{ owner: req.user._id }, { members: req.user._id }]
-        })
+        const allSheets = await FamilySheet.find()
             .populate("owner", PERSON_FIELDS)
-            .populate("members", PERSON_FIELDS)
-            .sort({ createdAt: -1 })
-            .lean();
+            .sort({ createdAt: -1 });
+        const sheets = [];
+        for (const sheet of allSheets) {
+            const data = await decryptFeatureData(sheet.encryptedData);
+            if (getFamilySheetAccess(sheet, data.members, req.user._id).canAccess) {
+                sheets.push({ sheet, data });
+            }
+        }
 
         if (sheets.length === 0) {
             return res.status(200).json([]);
         }
 
-        // one grouped query instead of two per sheet
-        const totals = await FamilyExpense.aggregate([
-            { $match: { sheet: { $in: sheets.map((sheet) => sheet._id) } } },
-            {
-                $group: {
-                    _id: "$sheet",
-                    total: { $sum: "$amount" },
-                    count: { $sum: 1 }
-                }
-            }
-        ]);
+        const storedExpenses = await FamilyExpense.find({
+            sheet: { $in: sheets.map(({ sheet }) => sheet._id) }
+        });
+        const totalsBySheet = new Map();
+        for (const expense of storedExpenses) {
+            const data = await decryptFeatureData(expense.encryptedData);
+            const key = expense.sheet.toString();
+            const summary = totalsBySheet.get(key) || { total: 0, count: 0 };
+            summary.total += Number(data.amount);
+            summary.count += 1;
+            totalsBySheet.set(key, summary);
+        }
 
-        const totalsBySheet = new Map(
-            totals.map((item) => [item._id.toString(), item])
-        );
-
-        res.status(200).json(
-            sheets.map((sheet) => {
-                const summary = totalsBySheet.get(sheet._id.toString());
-
-                return {
-                    ...sheet,
-                    isOwner: sheet.owner._id.toString() === req.user._id.toString(),
-                    totalAmount: summary ? round2(summary.total) : 0,
-                    expenseCount: summary ? summary.count : 0
-                };
-            })
-        );
+        const results = await Promise.all(sheets.map(async ({ sheet, data }) => {
+            const summary = totalsBySheet.get(sheet._id.toString());
+            return presentSheet(sheet, {
+                isOwner: sheet.owner._id.toString() === req.user._id.toString(),
+                totalAmount: summary ? round2(summary.total) : 0,
+                expenseCount: summary ? summary.count : 0
+            });
+        }));
+        res.status(200).json(results);
     } catch (error) {
         console.error("Error fetching family expense sheets:", error);
         res.status(500).json({
@@ -174,15 +214,14 @@ export const createFamilySheet = async (req, res) => {
         }
 
         const sheet = await FamilySheet.create({
-            ...values,
-            owner: req.user._id,
-            members: []
+            encryptedData: await encryptFeatureData({ ...values, members: [] }),
+            owner: req.user._id
         });
 
         await sheet.populate("owner", PERSON_FIELDS);
 
         res.status(201).json({
-            ...sheet.toObject(),
+            ...(await presentSheet(sheet)),
             isOwner: true,
             totalAmount: 0,
             expenseCount: 0
@@ -204,10 +243,9 @@ export const getFamilySheet = async (req, res) => {
             return res.status(access.status).json({ message: access.message });
         }
 
-        res.status(200).json({
-            ...access.sheet.toObject(),
+        res.status(200).json(await presentSheet(access.sheet, {
             isOwner: access.isOwner
-        });
+        }));
     } catch (error) {
         console.error("Error fetching family expense sheet:", error);
         res.status(500).json({
@@ -237,13 +275,13 @@ export const updateFamilySheet = async (req, res) => {
             return res.status(400).json({ message: error });
         }
 
-        access.sheet.set(values);
+        access.sheet.encryptedData = await encryptFeatureData({
+            ...values,
+            members: access.data.members
+        });
         await access.sheet.save();
 
-        res.status(200).json({
-            ...access.sheet.toObject(),
-            isOwner: true
-        });
+        res.status(200).json(await presentSheet(access.sheet, { isOwner: true }));
     } catch (error) {
         console.error("Error updating family expense sheet:", error);
         res.status(500).json({
@@ -296,7 +334,7 @@ export const getAvailableMembers = async (req, res) => {
 
         const alreadyOnSheet = [
             access.sheet.owner._id,
-            ...access.sheet.members.map((member) => member._id)
+            ...access.data.members
         ];
 
         const filter = {
@@ -358,8 +396,8 @@ export const addFamilyMember = async (req, res) => {
             });
         }
 
-        const alreadyAdded = access.sheet.members.some(
-            (member) => member._id.toString() === userId
+        const alreadyAdded = access.data.members.some(
+            (member) => member.toString() === userId
         );
 
         if (alreadyAdded) {
@@ -368,7 +406,7 @@ export const addFamilyMember = async (req, res) => {
             });
         }
 
-        if (access.sheet.members.length >= 15) {
+        if (access.data.members.length >= 15) {
             return res.status(400).json({
                 message: "A sheet can hold at most 15 members"
             });
@@ -385,14 +423,11 @@ export const addFamilyMember = async (req, res) => {
             });
         }
 
-        access.sheet.members.push(resident._id);
+        access.data.members.push(resident._id.toString());
+        access.sheet.encryptedData = await encryptFeatureData(access.data);
         await access.sheet.save();
-        await access.sheet.populate("members", PERSON_FIELDS);
 
-        res.status(200).json({
-            ...access.sheet.toObject(),
-            isOwner: true
-        });
+        res.status(200).json(await presentSheet(access.sheet, { isOwner: true }));
     } catch (error) {
         console.error("Error adding a family member:", error);
         res.status(500).json({
@@ -418,8 +453,8 @@ export const removeFamilyMember = async (req, res) => {
 
         const { userId } = req.params;
 
-        const isMember = access.sheet.members.some(
-            (member) => member._id.toString() === userId
+        const isMember = access.data.members.some(
+            (member) => member.toString() === userId
         );
 
         if (!isMember) {
@@ -429,17 +464,14 @@ export const removeFamilyMember = async (req, res) => {
         }
 
         // the expenses they already added stay on the sheet, only their access goes
-        access.sheet.members = access.sheet.members.filter(
-            (member) => member._id.toString() !== userId
+        access.data.members = access.data.members.filter(
+            (member) => member.toString() !== userId
         );
 
+        access.sheet.encryptedData = await encryptFeatureData(access.data);
         await access.sheet.save();
-        await access.sheet.populate("members", PERSON_FIELDS);
 
-        res.status(200).json({
-            ...access.sheet.toObject(),
-            isOwner: true
-        });
+        res.status(200).json(await presentSheet(access.sheet, { isOwner: true }));
     } catch (error) {
         console.error("Error removing a family member:", error);
         res.status(500).json({
@@ -466,50 +498,17 @@ export const getFamilyExpenses = async (req, res) => {
             });
         }
 
-        const filter = { sheet: access.sheet._id };
-
-        if (month) {
-            filter.month = month;
-        }
-
-        const expenses = await FamilyExpense.find(filter)
+        const storedExpenses = await FamilyExpense.find({
+            sheet: access.sheet._id
+        })
             .populate("addedBy", PERSON_FIELDS)
-            .sort({ date: -1, createdAt: -1 })
-            .lean();
-
-        // the running total for the whole sheet, not just the month on screen
-        const [allTime] = await FamilyExpense.aggregate([
-            { $match: { sheet: access.sheet._id } },
-            {
-                $group: {
-                    _id: null,
-                    total: { $sum: "$amount" },
-                    count: { $sum: 1 }
-                }
-            }
-        ]);
-
-        const categoryTotals = {};
-        let monthTotal = 0;
-
-        for (const expense of expenses) {
-            monthTotal += expense.amount;
-
-            categoryTotals[expense.category] = round2(
-                (categoryTotals[expense.category] || 0) + expense.amount
-            );
-        }
+            .sort({ createdAt: -1 });
+        const allExpenses = await Promise.all(storedExpenses.map(presentExpense));
+        const { monthlyExpenses, summary } = summarizeExpenses(allExpenses, month);
 
         res.status(200).json({
-            expenses,
-            summary: {
-                month,
-                monthTotal: round2(monthTotal),
-                monthCount: expenses.length,
-                allTimeTotal: allTime ? round2(allTime.total) : 0,
-                allTimeCount: allTime ? allTime.count : 0,
-                categoryTotals
-            }
+            expenses: monthlyExpenses,
+            summary
         });
     } catch (error) {
         console.error("Error fetching family expenses:", error);
@@ -535,14 +534,14 @@ export const createFamilyExpense = async (req, res) => {
         }
 
         const expense = await FamilyExpense.create({
-            ...values,
             sheet: access.sheet._id,
-            addedBy: req.user._id
+            encryptedData: await encryptFeatureData({
+                ...values,
+                addedBy: req.user._id.toString()
+            })
         });
 
-        await expense.populate("addedBy", PERSON_FIELDS);
-
-        res.status(201).json(expense);
+        res.status(201).json(await presentExpense(expense));
     } catch (error) {
         console.error("Error creating a family expense:", error);
         res.status(500).json({
@@ -570,9 +569,8 @@ const loadExpenseForUser = async (expenseId, user) => {
         return { status: 404, message: "Expense not found" };
     }
 
-    const isAuthor = expense.addedBy.toString() === user._id.toString();
-
-    if (!isAuthor && !access.isOwner) {
+    const data = await decryptFeatureData(expense.encryptedData);
+    if (!canEditFamilyExpense(access.isOwner, data.addedBy, user._id)) {
         return {
             status: 403,
             message:
@@ -580,7 +578,7 @@ const loadExpenseForUser = async (expenseId, user) => {
         };
     }
 
-    return { expense };
+    return { expense, data };
 };
 
 // PUT an existing expense
@@ -598,11 +596,13 @@ export const updateFamilyExpense = async (req, res) => {
             return res.status(400).json({ message: error });
         }
 
-        found.expense.set(values);
+        found.expense.encryptedData = await encryptFeatureData({
+            ...values,
+            addedBy: found.data.addedBy
+        });
         await found.expense.save();
-        await found.expense.populate("addedBy", PERSON_FIELDS);
 
-        res.status(200).json(found.expense);
+        res.status(200).json(await presentExpense(found.expense));
     } catch (error) {
         console.error("Error updating a family expense:", error);
         res.status(500).json({

@@ -1,17 +1,48 @@
 import Proposal from "../models/proposal.js";
+import {
+  decryptFeatureData,
+  encryptFeatureData,
+} from "../services/keyManagement.js";
+import { upsertProposalVote } from "../utils/featureAccess.js";
+
+const PROPOSAL_TYPES = [
+  "Budget Approval",
+  "Rule Change",
+  "Vendor Selection",
+];
+
+const exposeProposal = async (proposal) => ({
+  _id: proposal._id,
+  createdBy: proposal.createdBy,
+  ...(await decryptFeatureData(proposal.encryptedData)),
+  createdAt: proposal.createdAt,
+  updatedAt: proposal.updatedAt,
+});
 
 const createProposal = async (req, res) => {
   try {
     const { title, description, type } = req.body;
+    if (
+      typeof title !== "string" ||
+      !title ||
+      typeof description !== "string" ||
+      !description ||
+      !PROPOSAL_TYPES.includes(type)
+    ) {
+      return res.status(400).json({ message: "Proposal details are invalid" });
+    }
 
     const proposal = await Proposal.create({
-      title,
-      description,
-      type,
       createdBy: req.user._id,
+      encryptedData: await encryptFeatureData({
+        title,
+        description,
+        type,
+        votes: [],
+      }),
     });
 
-    res.status(201).json(proposal);
+    res.status(201).json(await exposeProposal(proposal));
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -25,7 +56,7 @@ const getProposals = async (req, res) => {
       .populate("createdBy", "username")
       .sort({ createdAt: -1 });
 
-    res.json(proposals);
+    res.json(await Promise.all(proposals.map(exposeProposal)));
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -36,6 +67,9 @@ const getProposals = async (req, res) => {
 const voteOnProposal = async (req, res) => {
   try {
     const { vote } = req.body;
+    if (vote !== "Yes" && vote !== "No") {
+      return res.status(400).json({ message: "Vote must be Yes or No" });
+    }
 
     const proposal = await Proposal.findById(req.params.id);
 
@@ -45,19 +79,13 @@ const voteOnProposal = async (req, res) => {
       });
     }
 
-    const existingVote = proposal.votes.find(
-      (item) => item.resident.toString() === req.user._id.toString()
-    );
-
-    if (existingVote) {
-      existingVote.vote = vote;
-    } else {
-      proposal.votes.push({ resident: req.user._id, vote });
-    }
-
+    const data = await decryptFeatureData(proposal.encryptedData);
+    data.votes = data.votes || [];
+    upsertProposalVote(data.votes, req.user._id, vote);
+    proposal.encryptedData = await encryptFeatureData(data);
     await proposal.save();
 
-    res.json(proposal);
+    res.json(await exposeProposal(proposal));
   } catch (error) {
     res.status(500).json({
       message: error.message,

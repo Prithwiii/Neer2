@@ -16,7 +16,15 @@
     "dev": "nodemon server.js",
     "seed": "node seed.js && node seedGarages.js && node seedLayout.js",
     "seed:garages": "node seedGarages.js",
-    "seed:layout": "node seedLayout.js"
+    "seed:layout": "node seedLayout.js",
+    "rsa:generate-root": "node scripts/generateRsaRootKey.js",
+    "rsa:setup": "node scripts/setupRsaKeys.js",
+    "rsa:rotate": "node scripts/setupRsaKeys.js --rotate",
+    "rsa:rewrap": "node scripts/rewrapKeyring.js",
+    "rsa:import-legacy": "node scripts/importLegacyRsaKeyring.js",
+    "rsa:migrate": "node scripts/encryptExistingFeatureData.js --confirm",
+    "rsa:reencrypt": "node scripts/reencryptFeatureData.js --confirm",
+    "test": "node --test"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
