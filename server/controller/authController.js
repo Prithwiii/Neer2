@@ -4,6 +4,10 @@ import User from "../models/User.js";
 import BuildingLocation from "../models/BuildingLocation.js";
 import generateToken from "../utils/generateToken.js";
 import { hashPassword, comparePassword } from "../utils/hashPassword.js";
+import {
+    getUserDataLookup,
+    RSA_OAEP_MAX_BYTES
+} from "../services/userDataCrypto.js";
 
 export const registerUser = async(req, res) => {
 
@@ -11,6 +15,19 @@ export const registerUser = async(req, res) => {
 
         const {username, email, password, flatNumber} = req.body;
         const role = req.body.role || "resident";
+
+        if (
+            typeof username !== "string" ||
+            !username.trim() ||
+            typeof email !== "string" ||
+            !email.trim() ||
+            typeof password !== "string" ||
+            !password
+        ) {
+            return res.status(400).json({
+                message: "Username, email, and password are required"
+            });
+        }
 
         if (role !== "staff" && !/^\d+-[A-Z]$/.test(flatNumber || "")) {
             return res.status(400).json({
@@ -21,6 +38,16 @@ export const registerUser = async(req, res) => {
         const normalizedFlatNumber = role === "staff"
             ? null
             : flatNumber.trim().toUpperCase();
+
+        if (
+            [username, email, normalizedFlatNumber]
+                .filter(Boolean)
+                .some((value) => Buffer.byteLength(value, "utf8") > RSA_OAEP_MAX_BYTES)
+        ) {
+            return res.status(400).json({
+                message: `Profile fields must be ${RSA_OAEP_MAX_BYTES} bytes or fewer`
+            });
+        }
 
         if (normalizedFlatNumber) {
             const flat = await BuildingLocation.findOne({
@@ -35,7 +62,12 @@ export const registerUser = async(req, res) => {
             }
         }
 
-        const existingUser = await User.findOne({email});
+        const existingUser = await User.findOne({
+            $or: [
+                { emailIndex: getUserDataLookup("email", email) },
+                { usernameIndex: getUserDataLookup("username", username) }
+            ]
+        });
 
         if(existingUser){
 
@@ -75,6 +107,11 @@ export const registerUser = async(req, res) => {
     }
 
     catch(error){
+        if (error.code === 11000) {
+            return res.status(400).json({
+                message: "Username or email is already in use"
+            });
+        }
         res.status(500).json({
             message: error.message
         });
@@ -89,7 +126,15 @@ export const loginUser = async(req, res) => {
 
         const {email, password} = req.body;
 
-        const user = await User.findOne({email});
+        if (typeof email !== "string" || !email.trim() || typeof password !== "string") {
+            return res.status(401).json({
+                message: "Invalid credentials"
+            });
+        }
+
+        const user = await User.findOne({
+            emailIndex: getUserDataLookup("email", email)
+        });
         
         if(!user){
 
