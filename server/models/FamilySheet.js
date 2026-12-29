@@ -6,19 +6,6 @@ import mongoose from "mongoose";
 
 const familySheetSchema = new mongoose.Schema(
     {
-        // the family name, e.g. "Rahman Family"
-        name: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        description: {
-            type: String,
-            default: "",
-            trim: true
-        },
-
         // whoever created the sheet, they act as its admin
         owner: {
             type: mongoose.Schema.Types.ObjectId,
@@ -26,14 +13,10 @@ const familySheetSchema = new mongoose.Schema(
             required: true
         },
 
-        // the accounts the owner has given access to, the owner is never
-        // repeated in here so there is only one record of who owns the sheet
-        members: [
-            {
-                type: mongoose.Schema.Types.ObjectId,
-                ref: "User"
-            }
-        ]
+        encryptedData: {
+            type: mongoose.Schema.Types.Mixed,
+            required: true
+        }
     },
     {
         timestamps: true
