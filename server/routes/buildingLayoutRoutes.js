@@ -7,6 +7,7 @@ import BuildingLocation, {
 import User from "../models/User.js";
 import protect from "../middleware/authMiddleware.js";
 import requireRole from "../middleware/roleMiddleware.js";
+import { getUserDataLookup } from "../services/userDataCrypto.js";
 
 const router = express.Router();
 
@@ -105,11 +106,16 @@ const withResidents = async (locations) => {
 
   // only the username is exposed here, never the email
   const users = await User.find({
-    flatNumber: { $in: flatNumbers },
+    flatNumberIndex: {
+      $in: flatNumbers.map((flatNumber) =>
+        getUserDataLookup("flatNumber", flatNumber)
+      ),
+    },
     role: { $ne: "staff" },
   })
     .select("username flatNumber")
-    .sort({ username: 1 });
+    .sort({ _id: 1 });
+  users.sort((left, right) => left.username.localeCompare(right.username));
 
   const byFlat = new Map();
   for (const user of users) {
@@ -162,7 +168,8 @@ router.get("/residents", committeeOnly, async (req, res) => {
   try {
     const residents = await User.find({ role: { $ne: "staff" } })
       .select("username email flatNumber")
-      .sort({ username: 1 });
+      .sort({ _id: 1 });
+    residents.sort((left, right) => left.username.localeCompare(right.username));
 
     res.json(residents);
   } catch (error) {

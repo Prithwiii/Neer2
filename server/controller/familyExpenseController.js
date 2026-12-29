@@ -349,16 +349,26 @@ export const getAvailableMembers = async (req, res) => {
             // escaped so a search like "10-A" is treated as plain text
             const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
             const pattern = new RegExp(safe, "i");
-
-            filter.$or = [{ username: pattern }, { flatNumber: pattern }];
+            const residents = await User.find(filter).select(PERSON_FIELDS);
+            const matches = residents
+                .filter((resident) =>
+                    pattern.test(resident.username) ||
+                    pattern.test(resident.flatNumber || "")
+                )
+                .sort((left, right) =>
+                    left.username.localeCompare(right.username)
+                )
+                .slice(0, 20);
+            return res.status(200).json(matches);
         }
 
         const residents = await User.find(filter)
-            .select(PERSON_FIELDS)
-            .sort({ username: 1 })
-            .limit(20);
+            .select(PERSON_FIELDS);
+        residents.sort((left, right) =>
+            left.username.localeCompare(right.username)
+        );
 
-        res.status(200).json(residents);
+        res.status(200).json(residents.slice(0, 20));
     } catch (error) {
         console.error("Error fetching available family members:", error);
         res.status(500).json({

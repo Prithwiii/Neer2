@@ -1,5 +1,6 @@
 import BuildingLocation from "../models/BuildingLocation.js";
 import User from "../models/User.js";
+import { getUserDataLookup } from "../services/userDataCrypto.js";
 
 const VALID_STATES = ["For Sale", "To-Let", "Occupied"];
 
@@ -12,11 +13,6 @@ const normalizeFlatNumber = (value) => {
         : normalized;
 };
 
-const flatNumberPattern = (flatNumber) => new RegExp(
-    `^${String(flatNumber).replace("-", "-?")}$`,
-    "i"
-);
-
 export const getFlats = async (req, res) => {
     try {
         const flats = await BuildingLocation.find({
@@ -25,7 +21,7 @@ export const getFlats = async (req, res) => {
 
         const users = await User.find(
             {
-                flatNumber: {$exists: true, $nin: [null, ""]}
+                flatNumberIndex: { $exists: true }
             },
             "username email role flatNumber" );
         
@@ -87,7 +83,10 @@ export const updateFlatState = async (req, res) => {
 
         if (state === "Occupied") {
             const hasResident = await User.exists({
-                flatNumber: flatNumberPattern(flat.flatNumber),
+                flatNumberIndex: getUserDataLookup(
+                    "flatNumber",
+                    normalizeFlatNumber(flat.flatNumber)
+                ),
                 role: { $ne: "staff" }
             });
 
