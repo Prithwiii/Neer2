@@ -1,33 +1,26 @@
 import { useEffect, useState } from "react";
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 function Proposal() {
   const [proposals, setProposals] = useState([]);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    // fetch("http://localhost:5000/api/proposals", {
-    fetch(`${API_URL}/api/proposals`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    // sessionFetch("http://localhost:5000/api/proposals", {
+    sessionFetch(`${API_URL}/api/proposals`, {
     })
       .then((res) => res.json())
       .then((data) => setProposals(data));
   }, []);
 
   const vote = async (proposalId, choice) => {
-    const token = localStorage.getItem("token");
-
-    const response = await fetch(
+    const response = await sessionFetch(
       // `http://localhost:5000/api/proposals/${proposalId}/vote`,
       `${API_URL}/api/proposals/${proposalId}/vote`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           vote: choice,

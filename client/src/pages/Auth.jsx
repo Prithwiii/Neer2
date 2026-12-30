@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 // const API = "http://localhost:5000/api/auth";
 
-function Auth({ token, onLogin }) {
+function Auth({ isAuthenticated, onLogin }) {
   const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -12,7 +13,7 @@ function Auth({ token, onLogin }) {
   const [flatNumber, setFlatNumber] = useState("");
   const [message, setMessage] = useState("");
 
-  if (token) {
+  if (isAuthenticated) {
     // return <Navigate to="/proposals" replace />;
     return <Navigate to="/dashboard" replace />;
   }
@@ -20,7 +21,7 @@ function Auth({ token, onLogin }) {
   const handleRegister = async (event) => {
     event.preventDefault();
     // const response = await fetch(API + "/register", {
-    const response = await fetch(`${API_URL}/api/auth/register`, {
+    const response = await sessionFetch(`${API_URL}/api/auth/register`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -30,18 +31,15 @@ function Auth({ token, onLogin }) {
 
     const data = await response.json();
     setMessage(data.message || (response.ok ? "Registration successful" : "Registration failed"));
-    if (data.token) {
-      localStorage.setItem("token", data.token);
-      if (data.role) localStorage.setItem("role", data.role);
-      if (data._id) localStorage.setItem("userId", data._id);
-      onLogin(data.token, data.role);
+    if (response.ok && data._id) {
+      onLogin(data);
     }
   };
 
   const handleLogin = async (event) => {
     event.preventDefault();
     // const response = await fetch(API + "/login", {
-    const response = await fetch(`${API_URL}/api/auth/login`, {
+    const response = await sessionFetch(`${API_URL}/api/auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -52,11 +50,8 @@ function Auth({ token, onLogin }) {
     const data = await response.json();
     setMessage(data.message || (response.ok ? "Login successful" : "Login failed"));
 
-    if (data.token) {
-      localStorage.setItem("token", data.token);
-      if (data.role) localStorage.setItem("role", data.role);
-      if (data._id) localStorage.setItem("userId", data._id);
-      onLogin(data.token, data.role);
+    if (response.ok && data._id) {
+      onLogin(data);
     }
   };
 

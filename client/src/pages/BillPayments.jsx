@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 // const BILL_API = "http://localhost:5000/api/bills";
 const BILL_API = `${API_URL}/api/bills`;
@@ -54,7 +55,7 @@ function BillPayments({ token, role }) {
 
   const loadBills = useCallback(async () => {
     setLoading(true);
-    const response = await fetch(`${BILL_API}?month=${month}`, {
+    const response = await sessionFetch(`${BILL_API}?month=${month}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await response.json();
@@ -108,7 +109,7 @@ function BillPayments({ token, role }) {
     const url = editingId ? `${BILL_API}/${editingId}` : BILL_API;
     const methodType = editingId ? "PUT" : "POST";
 
-    const response = await fetch(url, {
+    const response = await sessionFetch(url, {
       method: methodType,
       headers: {
         "Content-Type": "application/json",
@@ -132,7 +133,7 @@ function BillPayments({ token, role }) {
     setMessage("");
     const action = bill.status === "paid" ? "unpay" : "pay";
 
-    const response = await fetch(`${BILL_API}/${bill._id}/${action}`, {
+    const response = await sessionFetch(`${BILL_API}/${bill._id}/${action}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -150,7 +151,7 @@ function BillPayments({ token, role }) {
   const deleteBill = async (id) => {
     setMessage("");
 
-    const response = await fetch(`${BILL_API}/${id}`, {
+    const response = await sessionFetch(`${BILL_API}/${id}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });

@@ -75,6 +75,7 @@ button.secondary { background:#fff; color:#000; }
 @media (max-width: 700px) { .resources-grid { grid-template-columns: 1fr; } }
 
 .app-layout {min-height: 100vh;}
+.session-loading { display:flex; min-height:100vh; align-items:center; justify-content:center; color:#5E3E2B; font-weight:600; }
 .app-content {padding: 24px;}
 /* Navbar */
 .navbar {height: 64px;display: flex;align-items: center;justify-content: space-between;color:#222; padding: 0 20px;background: #ffffff;border-bottom: 1px solid #ddd;}

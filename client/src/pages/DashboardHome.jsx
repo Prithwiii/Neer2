@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 import { getCurrentMonth } from "../config/familyExpense";
 
 // Small stroke icons for the quick access cards. They are inline so the
@@ -86,7 +87,7 @@ function DashboardHome({ role, token }) {
         let cancelled = false;
 
         const loadBills = async () => {
-            const response = await fetch(
+            const response = await sessionFetch(
                 `${API_URL}/api/bills?month=${getCurrentMonth()}`,
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -97,7 +98,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadProfile = async () => {
-            const response = await fetch(`${API_URL}/api/auth/profile`, {
+            const response = await sessionFetch(`${API_URL}/api/auth/profile`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
@@ -107,7 +108,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadGarageBookings = async () => {
-            const response = await fetch(`${API_URL}/api/garage-bookings/mine`, {
+            const response = await sessionFetch(`${API_URL}/api/garage-bookings/mine`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
@@ -117,7 +118,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadProposals = async () => {
-            const response = await fetch(`${API_URL}/api/proposals`, {
+            const response = await sessionFetch(`${API_URL}/api/proposals`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
@@ -127,7 +128,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadComplaints = async () => {
-            const response = await fetch(`${API_URL}/api/complaints`, {
+            const response = await sessionFetch(`${API_URL}/api/complaints`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 

@@ -1,9 +1,10 @@
 import API_URL from "../config/api";
+import { sessionFetch } from "./sessionFetch";
 
 const FLAT_API = `${API_URL}/api/flats`;
 
 export const getFlats = async() => {
-    const response = await fetch(`${FLAT_API}`);
+    const response = await sessionFetch(`${FLAT_API}`);
 
     if (!response.ok) {
         throw new Error("failed to fetch flats");
@@ -12,7 +13,7 @@ export const getFlats = async() => {
 };
 
 export const updateFlatState = async (id, state, token) => {
-    const response = await fetch(` ${FLAT_API}/${id}/state`, 
+    const response = await sessionFetch(` ${FLAT_API}/${id}/state`,
         {
             method: "PUT",
             headers: {

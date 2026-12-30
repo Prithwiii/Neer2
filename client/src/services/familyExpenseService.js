@@ -1,4 +1,5 @@
 import API_URL from "../config/api";
+import { sessionFetch } from "./sessionFetch";
 
 const FAMILY_API = `${API_URL}/api/family-expenses`;
 
@@ -13,7 +14,7 @@ const jsonHeaders = (token) => ({
 
 //GET the sheets the signed in user owns or has access to
 export const getFamilySheets = async (token) => {
-    const response = await fetch(`${FAMILY_API}/sheets`, {
+    const response = await sessionFetch(`${FAMILY_API}/sheets`, {
         headers: authHeaders(token)
     });
 
@@ -28,7 +29,7 @@ export const getFamilySheets = async (token) => {
 
 //POST/create a family expense sheet
 export const createFamilySheet = async (sheetData, token) => {
-    const response = await fetch(`${FAMILY_API}/sheets`, {
+    const response = await sessionFetch(`${FAMILY_API}/sheets`, {
         method: "POST",
         headers: jsonHeaders(token),
         body: JSON.stringify(sheetData)
@@ -45,7 +46,7 @@ export const createFamilySheet = async (sheetData, token) => {
 
 //GET one family expense sheet
 export const getFamilySheet = async (sheetId, token) => {
-    const response = await fetch(`${FAMILY_API}/sheets/${sheetId}`, {
+    const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}`, {
         headers: authHeaders(token)
     });
 
@@ -60,7 +61,7 @@ export const getFamilySheet = async (sheetId, token) => {
 
 //PUT/rename a family expense sheet
 export const updateFamilySheet = async (sheetId, sheetData, token) => {
-    const response = await fetch(`${FAMILY_API}/sheets/${sheetId}`, {
+    const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}`, {
         method: "PUT",
         headers: jsonHeaders(token),
         body: JSON.stringify(sheetData)
@@ -77,7 +78,7 @@ export const updateFamilySheet = async (sheetId, sheetData, token) => {
 
 //DELETE a family expense sheet and everything on it
 export const deleteFamilySheet = async (sheetId, token) => {
-    const response = await fetch(`${FAMILY_API}/sheets/${sheetId}`, {
+    const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}`, {
         method: "DELETE",
         headers: authHeaders(token)
     });
@@ -95,7 +96,7 @@ export const deleteFamilySheet = async (sheetId, token) => {
 export const getAvailableMembers = async (sheetId, search, token) => {
     const query = search ? `?search=${encodeURIComponent(search)}` : "";
 
-    const response = await fetch(
+    const response = await sessionFetch(
         `${FAMILY_API}/sheets/${sheetId}/members/available${query}`,
         {
             headers: authHeaders(token)
@@ -113,7 +114,7 @@ export const getAvailableMembers = async (sheetId, search, token) => {
 
 //POST/give a resident access to the sheet
 export const addFamilyMember = async (sheetId, userId, token) => {
-    const response = await fetch(`${FAMILY_API}/sheets/${sheetId}/members`, {
+    const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}/members`, {
         method: "POST",
         headers: jsonHeaders(token),
         body: JSON.stringify({ userId })
@@ -130,7 +131,7 @@ export const addFamilyMember = async (sheetId, userId, token) => {
 
 //DELETE a member's access to the sheet
 export const removeFamilyMember = async (sheetId, userId, token) => {
-    const response = await fetch(
+    const response = await sessionFetch(
         `${FAMILY_API}/sheets/${sheetId}/members/${userId}`,
         {
             method: "DELETE",
@@ -151,7 +152,7 @@ export const removeFamilyMember = async (sheetId, userId, token) => {
 export const getFamilyExpenses = async (sheetId, month, token) => {
     const query = month ? `?month=${month}` : "";
 
-    const response = await fetch(
+    const response = await sessionFetch(
         `${FAMILY_API}/sheets/${sheetId}/expenses${query}`,
         {
             headers: authHeaders(token)
@@ -169,7 +170,7 @@ export const getFamilyExpenses = async (sheetId, month, token) => {
 
 //POST/add an expense to the sheet
 export const createFamilyExpense = async (sheetId, expenseData, token) => {
-    const response = await fetch(
+    const response = await sessionFetch(
         `${FAMILY_API}/sheets/${sheetId}/expenses`,
         {
             method: "POST",
@@ -189,7 +190,7 @@ export const createFamilyExpense = async (sheetId, expenseData, token) => {
 
 //PUT/edit an expense
 export const updateFamilyExpense = async (expenseId, expenseData, token) => {
-    const response = await fetch(`${FAMILY_API}/expenses/${expenseId}`, {
+    const response = await sessionFetch(`${FAMILY_API}/expenses/${expenseId}`, {
         method: "PUT",
         headers: jsonHeaders(token),
         body: JSON.stringify(expenseData)
@@ -206,7 +207,7 @@ export const updateFamilyExpense = async (expenseId, expenseData, token) => {
 
 //DELETE an expense
 export const deleteFamilyExpense = async (expenseId, token) => {
-    const response = await fetch(`${FAMILY_API}/expenses/${expenseId}`, {
+    const response = await sessionFetch(`${FAMILY_API}/expenses/${expenseId}`, {
         method: "DELETE",
         headers: authHeaders(token)
     });

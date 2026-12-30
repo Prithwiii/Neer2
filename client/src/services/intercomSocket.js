@@ -1,24 +1,22 @@
 {/*
 import {io} from "socket.io-client";
 import API_URL from "../config/api";
+import { sessionFetch } from "./sessionFetch";
 
 const SOCKET_URL = API_URL;
 
-export const socket = io(SOCKET_URL);
+export const socket = io(SOCKET_URL, { withCredentials: true });
 
 export const registerIntercomUser = (userId) => {
     socket.emit("register", userId);
 };
 
 export const startIntercomCall = async (residentEmail) => {
-    const token = localStorage.getItem("token");
-
-    const response = await fetch(`${API_URL}/api/intercom/call`, 
+    const response = await sessionFetch(`${API_URL}/api/intercom/call`,
         {    
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ residentEmail }),
 

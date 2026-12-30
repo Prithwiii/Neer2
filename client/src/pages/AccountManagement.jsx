@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 import "./AccountManagement.css";
 
 const ACCOUNT_API = `${API_URL}/api/admin/accounts`;
@@ -23,7 +24,7 @@ function AccountManagement({ token }) {
 
     const loadAccounts = async () => {
       try {
-        const response = await fetch(ACCOUNT_API, {
+        const response = await sessionFetch(ACCOUNT_API, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await response.json();
@@ -58,7 +59,7 @@ function AccountManagement({ token }) {
     setSavingEmail(account.email);
     setFeedback("");
     try {
-      const response = await fetch(`${ACCOUNT_API}/role`, {
+      const response = await sessionFetch(`${ACCOUNT_API}/role`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -95,7 +96,7 @@ function AccountManagement({ token }) {
     setFeedback("");
 
     try {
-      const response = await fetch(`${ACCOUNT_API}/staff`, {
+      const response = await sessionFetch(`${ACCOUNT_API}/staff`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

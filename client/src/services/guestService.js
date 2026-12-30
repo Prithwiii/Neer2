@@ -1,18 +1,14 @@
 import API_URL from "../config/api";
+import { sessionFetch } from "./sessionFetch";
 
 const GUEST_URL = `${API_URL}/api/guests`;
 
 const getAuthHeaders = () => {
-    const token = localStorage.getItem("token");
-
-    return {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`
-    };
+    return { "Content-Type": "application/json" };
 };
 
 export const registerGuest = async (guestData) => {
-    const response = await fetch(
+    const response = await sessionFetch(
         `${GUEST_URL}/register`,
         {
             method: "POST",
@@ -30,7 +26,7 @@ export const registerGuest = async (guestData) => {
 };
 
 export const validateGuest = async (guestData) => {
-    const response = await fetch(
+    const response = await sessionFetch(
         `${GUEST_URL}/validate`,
         {
             method: "POST",
@@ -49,7 +45,7 @@ export const validateGuest = async (guestData) => {
 };
 
 export const confirmGuestVisit = async (guestId) => {
-    const response = await fetch(
+    const response = await sessionFetch(
         `${GUEST_URL}/${guestId}/confirm`,
         {
             method: "PATCH",

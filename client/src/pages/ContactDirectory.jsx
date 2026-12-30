@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 const categoryLabels = {
   emergency: "Emergency Contacts",
@@ -59,7 +60,7 @@ function ContactDirectory({ token }) {
           ? `${API_URL}/api/contacts/${type}`
           : `${API_URL}/api/contacts`;
 
-        const response = await fetch(url, {
+        const response = await sessionFetch(url, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 const COMPLAINT_API = `${API_URL}/api/complaints`;
 
@@ -15,7 +16,7 @@ function ComplaintSubmit({ token }) {
   const submitComplaint = async (event) => {
     event.preventDefault();
     setMessage("");
-    const response = await fetch(COMPLAINT_API, {
+    const response = await sessionFetch(COMPLAINT_API, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ title, description, flatNumber }),

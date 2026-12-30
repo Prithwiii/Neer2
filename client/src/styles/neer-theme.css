@@ -68,6 +68,26 @@
   padding: 28px 24px 48px;
   background: var(--nx-page);
 }
+.nx-shell .session-countdown {
+  position: fixed;
+  right: 18px;
+  bottom: 16px;
+  z-index: 950;
+  padding: 9px 13px;
+  border: 1px solid var(--nx-border-strong);
+  border-radius: 999px;
+  background: var(--nx-surface);
+  box-shadow: var(--nx-shadow);
+  color: var(--nx-deep);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.nx-shell .session-countdown.warning {
+  border-color: var(--nx-danger);
+  background: var(--nx-danger-bg);
+  color: var(--nx-danger);
+}
 .nx-shell .navbar-left,
 .nx-shell .navbar-right { gap: 14px; }
 .nx-shell .navbar-left { min-width: 0; }

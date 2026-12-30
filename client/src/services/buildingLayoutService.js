@@ -1,4 +1,5 @@
 import API_URL from "../config/api";
+import { sessionFetch } from "./sessionFetch";
 
 const LAYOUT_API = `${API_URL}/api/building-layout`;
 
@@ -13,7 +14,7 @@ const jsonHeaders = (token) => ({
 
 //GET every location in the building layout
 export const getLocations = async (token) => {
-    const response = await fetch(LAYOUT_API, {
+    const response = await sessionFetch(LAYOUT_API, {
         headers: authHeaders(token)
     });
 
@@ -28,7 +29,7 @@ export const getLocations = async (token) => {
 
 //GET the accounts that can be moved into a flat (committee only)
 export const getAllocatableResidents = async (token) => {
-    const response = await fetch(`${LAYOUT_API}/residents`, {
+    const response = await sessionFetch(`${LAYOUT_API}/residents`, {
         headers: authHeaders(token)
     });
 
@@ -43,7 +44,7 @@ export const getAllocatableResidents = async (token) => {
 
 //POST/create a location
 export const createLocation = async (locationData, token) => {
-    const response = await fetch(LAYOUT_API, {
+    const response = await sessionFetch(LAYOUT_API, {
         method: "POST",
         headers: jsonHeaders(token),
         body: JSON.stringify(locationData)
@@ -60,7 +61,7 @@ export const createLocation = async (locationData, token) => {
 
 //PUT/edit a location
 export const updateLocation = async (locationId, locationData, token) => {
-    const response = await fetch(`${LAYOUT_API}/${locationId}`, {
+    const response = await sessionFetch(`${LAYOUT_API}/${locationId}`, {
         method: "PUT",
         headers: jsonHeaders(token),
         body: JSON.stringify(locationData)
@@ -77,7 +78,7 @@ export const updateLocation = async (locationId, locationData, token) => {
 
 //PUT/move a marker to a new spot on the floor plan
 export const updateLocationPosition = async (locationId, position, token) => {
-    const response = await fetch(`${LAYOUT_API}/${locationId}/position`, {
+    const response = await sessionFetch(`${LAYOUT_API}/${locationId}/position`, {
         method: "PUT",
         headers: jsonHeaders(token),
         body: JSON.stringify(position)
@@ -94,7 +95,7 @@ export const updateLocationPosition = async (locationId, position, token) => {
 
 //PUT/allocate residents to a flat by updating their flat number
 export const allocateResidents = async (locationId, residents, token) => {
-    const response = await fetch(`${LAYOUT_API}/${locationId}/residents`, {
+    const response = await sessionFetch(`${LAYOUT_API}/${locationId}/residents`, {
         method: "PUT",
         headers: jsonHeaders(token),
         body: JSON.stringify({ residents })
@@ -111,7 +112,7 @@ export const allocateResidents = async (locationId, residents, token) => {
 
 //DELETE a location
 export const deleteLocation = async (locationId, token) => {
-    const response = await fetch(`${LAYOUT_API}/${locationId}`, {
+    const response = await sessionFetch(`${LAYOUT_API}/${locationId}`, {
         method: "DELETE",
         headers: authHeaders(token)
     });

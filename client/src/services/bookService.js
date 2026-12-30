@@ -1,10 +1,11 @@
 import API_URL from "../config/api";
+import { sessionFetch } from "./sessionFetch";
 
 // const API_URL = "http://localhost:5000/api/books";
 
 //GET all books
 export const getBooks = async() => {
-    const response = await fetch(`${API_URL}/api/books`);
+    const response = await sessionFetch(`${API_URL}/api/books`);
 
     if(!response.ok) {
         throw new Error("Failed to fetch books");
@@ -15,7 +16,7 @@ export const getBooks = async() => {
 
 //GET one book
 export const getBook = async(id) => {
-    const response = await fetch(`${API_URL}/api/books/${id}`);
+    const response = await sessionFetch(`${API_URL}/api/books/${id}`);
 
     if(!response.ok) {
         throw new Error("Failed to fetch book");
@@ -26,7 +27,7 @@ export const getBook = async(id) => {
 
 //POST/create a book
 export const createBook = async(bookData, token) => {
-    const response = await fetch(`${API_URL}/api/books`, {
+    const response = await sessionFetch(`${API_URL}/api/books`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -43,7 +44,7 @@ export const createBook = async(bookData, token) => {
 
 //POST/borrow a book
 export const borrowBook = async (bookId, token) => {
-    const response = await fetch(
+    const response = await sessionFetch(
         `${API_URL}/api/books/${bookId}/borrow`,
         {
             method: "POST",
@@ -62,7 +63,7 @@ export const borrowBook = async (bookId, token) => {
 
 //PUT/return book
 export const returnBook = async (bookId, token) => {
-    const response = await fetch(
+    const response = await sessionFetch(
         `${API_URL}/api/books/${bookId}/return`,
         {
             method: "PUT",
@@ -81,7 +82,7 @@ export const returnBook = async (bookId, token) => {
 
 //DELETE book
 export const deleteBook = async (bookId, token) => {
-    const response = await fetch(
+    const response = await sessionFetch(
         `${API_URL}/api/books/${bookId}`,
         {
             method: "DELETE",

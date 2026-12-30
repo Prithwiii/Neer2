@@ -2,14 +2,31 @@ console.log("auth routes loaded");
 
 import User, { USER_ROLES } from "../models/User.js";
 import BuildingLocation from "../models/BuildingLocation.js";
-import generateToken from "../utils/generateToken.js";
 import { hashPassword, comparePassword } from "../utils/hashPassword.js";
 import { RSA_OAEP_MAX_BYTES } from "../services/userDataCrypto.js";
+import {
+    clearSessionCookie,
+    createUserSession,
+    getSessionMetadata,
+    revokeUserSession,
+    setSessionCookie
+} from "../services/serverSession.js";
+import { SESSION_COOKIE_NAME } from "../config/session.js";
 import {
     findUserByEmail,
     findUserByEmailOrUsername,
     normalizeUserValue
 } from "../utils/userLookup.js";
+
+const revokeCurrentSession = async (req) => {
+    const session = await revokeUserSession(req.cookies?.[SESSION_COOKIE_NAME]);
+    if (session) {
+        req.app
+            .get("io")
+            ?.in(`session-${session._id}`)
+            .disconnectSockets(true);
+    }
+};
 
 export const registerUser = async (req, res) => {
     try {
@@ -98,13 +115,16 @@ export const registerUser = async (req, res) => {
             { $set: { state: "Occupied" } }
         );
 
+        const { token, session } = await createUserSession(user._id);
+        await revokeCurrentSession(req);
+        setSessionCookie(res, token, session.expiresAt);
         res.status(201).json({
             _id: user._id,
             username: user.username,
             email: user.email,
             role: user.role,
             flatNumber: user.flatNumber || null,
-            token: generateToken(user._id)
+            session: getSessionMetadata(session)
         });
     } catch (error) {
         if (error?.code === 11000) {
@@ -163,6 +183,9 @@ export const loginUser = async (req, res) => {
             });
         }
 
+        const { token, session } = await createUserSession(user._id);
+        await revokeCurrentSession(req);
+        setSessionCookie(res, token, session.expiresAt);
         res.status(200).json({
             _id: user._id,
             username: user.username,
@@ -171,7 +194,7 @@ export const loginUser = async (req, res) => {
             flatNumber: user.flatNumber || null,
             intercomEnabled: user.intercomEnabled,
             intercomAccess: user.intercomAccess,
-            token: generateToken(user._id)
+            session: getSessionMetadata(session)
         });
     } catch (error) {
         console.error("User login failed:", error);
@@ -184,4 +207,33 @@ export const loginUser = async (req, res) => {
 export const getProfile = async (req, res) => {
     const user = await User.findById(req.user.id).select("-password");
     res.json(user);
+};
+
+export const getCurrentSession = (req, res) => {
+    res.json({
+        _id: req.user._id,
+        username: req.user.username,
+        email: req.user.email,
+        role: req.user.role,
+        flatNumber: req.user.flatNumber || null,
+        intercomEnabled: req.user.intercomEnabled,
+        intercomAccess: req.user.intercomAccess,
+        session: getSessionMetadata(req.session)
+    });
+};
+
+export const logoutUser = async (req, res) => {
+    try {
+        await revokeCurrentSession(req);
+        clearSessionCookie(res);
+        res.status(200).json({ message: "Logged out" });
+    } catch (error) {
+        clearSessionCookie(res);
+        console.error("User logout failed:", error);
+        res.status(500).json({ message: "Logout failed" });
+    }
+};
+
+export const refreshSessionActivity = (req, res) => {
+    res.json({ session: getSessionMetadata(req.session) });
 };

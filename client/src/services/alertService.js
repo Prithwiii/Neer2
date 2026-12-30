@@ -1,15 +1,14 @@
 import API_URL from "../config/api";
+import { sessionFetch } from "./sessionFetch";
 
 function authHeaders() {
-  const token = localStorage.getItem("token");
   return {
     "Content-Type": "application/json",
-    Authorization: token ? `Bearer ${token}` : "",
   };
 }
 
 export async function getAlerts() {
-  const res = await fetch(`${API_URL}/api/alerts`, {
+  const res = await sessionFetch(`${API_URL}/api/alerts`, {
     headers: authHeaders(),
   });
   if (!res.ok) throw new Error("Failed to fetch alerts");
@@ -17,7 +16,7 @@ export async function getAlerts() {
 }
 
 export async function createAlert({ title, message, severity }) {
-  const res = await fetch(`${API_URL}/api/alerts`, {
+  const res = await sessionFetch(`${API_URL}/api/alerts`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify({ title, message, severity }),
@@ -27,7 +26,7 @@ export async function createAlert({ title, message, severity }) {
 }
 
 export async function deactivateAlert(id) {
-  const res = await fetch(`${API_URL}/api/alerts/${id}/deactivate`, {
+  const res = await sessionFetch(`${API_URL}/api/alerts/${id}/deactivate`, {
     method: "PATCH",
     headers: authHeaders(),
   });

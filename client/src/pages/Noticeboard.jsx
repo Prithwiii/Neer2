@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import API_URL from "../config/api";
-import App from "../App";
+import { sessionFetch } from "../services/sessionFetch";
 
 function Noticeboard() {
     const [notices, setNotices] = useState([]);
@@ -13,18 +13,13 @@ function Noticeboard() {
     const [postError, setPostError] = useState("");
 
     const role = localStorage.getItem("role");
-    const token = localStorage.getItem("token");
 
     const fetchNotices = async () => {
         try {
-            const response = await fetch(
+            const response = await sessionFetch(
                 // "http://localhost:5001/api/notices",
                 `${API_URL}/api/notices`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                }
+                {}
             );
 
             const data = await response.json();
@@ -52,14 +47,13 @@ function Noticeboard() {
         setPostError("");
 
         try {
-            const response = await fetch(
+            const response = await sessionFetch(
                 // "http://localhost:5001/api/notices",
                 `${API_URL}/api/notices`,
                 {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`
+                        "Content-Type": "application/json"
                     },
                     body: JSON.stringify({ title, description, category })
                 }

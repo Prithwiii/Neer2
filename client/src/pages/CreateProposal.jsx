@@ -1,5 +1,6 @@
 import { useState } from "react";
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 function CreateProposal() {
   const [title, setTitle] = useState("");
@@ -9,14 +10,11 @@ function CreateProposal() {
   const createProposal = async (e) => {
     e.preventDefault();
 
-    const token = localStorage.getItem("token");
-
-    // const response = await fetch("http://localhost:5000/api/proposals", {
-    const response = await fetch(`${API_URL}/api/proposals`, {
+    // const response = await sessionFetch("http://localhost:5000/api/proposals", {
+    const response = await sessionFetch(`${API_URL}/api/proposals`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         title,

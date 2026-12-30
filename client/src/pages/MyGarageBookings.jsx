@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 const GARAGE_BOOKING_API = `${API_URL}/api/garage-bookings`;
 
@@ -10,7 +11,7 @@ function MyGarageBookings({ token }) {
   const [message, setMessage] = useState("");
 
   const loadBookings = useCallback(async () => {
-    const response = await fetch(`${GARAGE_BOOKING_API}/mine`, { headers: { Authorization: `Bearer ${token}` } });
+    const response = await sessionFetch(`${GARAGE_BOOKING_API}/mine`, { headers: { Authorization: `Bearer ${token}` } });
     const data = await response.json();
     if (response.ok) setBookings(data);
     else setMessage(data.message || "Failed to load bookings");
@@ -23,7 +24,7 @@ function MyGarageBookings({ token }) {
   }, [token, loadBookings]);
 
   const cancelBooking = async (id) => {
-    const response = await fetch(`${GARAGE_BOOKING_API}/${id}/cancel`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+    const response = await sessionFetch(`${GARAGE_BOOKING_API}/${id}/cancel`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
     const data = await response.json();
     if (!response.ok) setMessage(data.message || "Could not cancel booking");
     else loadBookings();

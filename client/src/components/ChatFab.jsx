@@ -6,6 +6,8 @@ export default function ChatFab() {
   // Don't show the button while already on the Chat page itself.
   if (location.pathname === "/chat") return null;
 
+  return null;
+
   return (
     <Link
       to="/chat"

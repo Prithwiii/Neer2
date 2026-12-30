@@ -16,7 +16,7 @@ const Books = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const token = localStorage.getItem("token");
+    const isAuthenticated = Boolean(localStorage.getItem("role"));
     const fetchBooks = async () => {
         try {
             setLoading(true);
@@ -37,13 +37,13 @@ const Books = () => {
     }, []);
 
     const handleBorrow = async (bookId) => {
-        if (!token) {
+        if (!isAuthenticated) {
             setError("Please log in to borrow a book.");
             return;
         }
 
         try {
-            await borrowBook(bookId, token);
+            await borrowBook(bookId);
             await fetchBooks();
         } catch (error) {
             setError(error.message);
@@ -51,13 +51,13 @@ const Books = () => {
     };
 
     const handleReturn = async (bookId) => {
-        if (!token) {
+        if (!isAuthenticated) {
             setError("Please log in to return a book.");
             return;
         }
 
         try {
-            await returnBook(bookId, token);
+            await returnBook(bookId);
             await fetchBooks();
         } catch (error) {
             setError(error.message);
@@ -65,13 +65,13 @@ const Books = () => {
     };
 
     const handleDelete = async (bookId) => {
-        if (!token) {
+        if (!isAuthenticated) {
             setError("Please log in to delete a book.");
             return;
         }
 
         try {
-            await deleteBook(bookId, token);
+            await deleteBook(bookId);
             await fetchBooks();
         } catch (error) {
             setError(error.message);
@@ -105,7 +105,7 @@ const Books = () => {
                 <div className="library-header">
                     <h2>Available Books</h2>
 
-                    {token && (
+                    {isAuthenticated && (
                         <Link
                             to="/books/create"
                             className="create-book-link"
@@ -133,7 +133,7 @@ const Books = () => {
                             <BookCard
                                 key={book._id}
                                 book={book}
-                                isAuthenticated={!!token}
+                                isAuthenticated={isAuthenticated}
                                 onBorrow={handleBorrow}
                                 onReturn={handleReturn}
                                 onDelete={handleDelete}

@@ -17,7 +17,7 @@ const HousehelpPostings = () => {
     const [error, setError] = useState("");
 
     const role = localStorage.getItem("role");
-    const isAuthenticated = !!localStorage.getItem("token");
+    const isAuthenticated = !!localStorage.getItem("role");
 
     const loadPostings = async () => {
         try {
