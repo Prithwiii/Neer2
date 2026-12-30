@@ -1,13 +1,5 @@
-console.log("seeding default garages");
-
-import dns from "dns";
-dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1"]);
-
-import dotenv from "dotenv";
-dotenv.config();
-
-import connectDB from "./config/db.js";
 import Garage from "./models/Garage.js";
+import { runSeed } from "./utils/runSeed.js";
 
 const defaultGarages = [
   { name: "Garage 1", slotNumber: "G-01", description: "Basement slot", owner: "10-A", contactNo: "01383838383" },
@@ -17,21 +9,16 @@ const defaultGarages = [
   { name: "Garage 5", slotNumber: "G-05", description: "Basement slot", owner: "12-A", contactNo: "01383838387" },
 ];
 
-const run = async () => {
-  await connectDB();
-
-  for (const g of defaultGarages) {
-    const exists = await Garage.findOne({ slotNumber: g.slotNumber });
+const seedGarages = async () => {
+  for (const garage of defaultGarages) {
+    const exists = await Garage.findOne({ slotNumber: garage.slotNumber });
     if (!exists) {
-      await Garage.create(g);
-      console.log(`Added garage ${g.slotNumber}`);
+      await Garage.create(garage);
+      console.log(`Added garage ${garage.slotNumber}`);
     } else {
-      console.log(`Already exists ${g.slotNumber}`);
+      console.log(`Already exists ${garage.slotNumber}`);
     }
   }
-
-  console.log("Garage seeding done.");
-  process.exit(0);
 };
 
-run();
+await runSeed("Garage", seedGarages);

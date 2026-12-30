@@ -33,6 +33,7 @@ import GuestValidation from "./pages/GuestValidation";
 import Maintenance from "./pages/Maintenance";
 import Chat from "./pages/Chat";
 import Alerts from "./pages/Alerts";
+import AccountManagement from "./pages/AccountManagement";
 import { disconnectSocket } from "./services/socket";
 
 import DashboardLayout from "./layouts/DashboardLayout";
@@ -127,7 +128,7 @@ function App() {
             element={
               role === "staff" ? (
                 <Navigate to="/dashboard" replace />
-              ) : role === "committee" ? (
+              ) : role === "committee" || role === "admin" ? (
                 <CommitteeDashboard
                   token={token}
                   onLogout={handleLogout}
@@ -269,7 +270,7 @@ function App() {
             }
           />
 
-          {role === "committee" && (
+          {(role === "committee" || role === "admin") && (
             <Route
               path="/building-layout/manage"
               element={
@@ -278,6 +279,13 @@ function App() {
                   role={role}
                 />
               }
+            />
+          )}
+
+          {role === "admin" && (
+            <Route
+              path="/admin/accounts"
+              element={<AccountManagement token={token} />}
             />
           )}
 

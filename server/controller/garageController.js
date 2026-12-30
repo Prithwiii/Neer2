@@ -1,5 +1,6 @@
 import Garage from "../models/Garage.js";
 import GarageBooking from "../models/GarageBooking.js";
+import { hasCommitteePrivileges } from "../middleware/roleMiddleware.js";
 
 const getAvailableGarages = async (req, res) => {
   try {
@@ -40,7 +41,7 @@ const getAvailableGarages = async (req, res) => {
 
 const createGarage = async (req, res) => {
   try {
-    if (req.user.role !== "committee") {
+    if (!hasCommitteePrivileges(req.user.role)) {
       return res.status(403).json({ message: "Only committee members can add garages" });
     }
 

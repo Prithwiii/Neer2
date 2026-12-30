@@ -2,20 +2,9 @@ import mongoose from "mongoose";
 
 const complaintSchema = new mongoose.Schema(
   {
-    title: {
-      type: String,
+    encryptedData: {
+      type: mongoose.Schema.Types.Mixed,
       required: true,
-      trim: true,
-    },
-    description: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    flatNumber: {
-      type: String,
-      required: true,
-      trim: true,
     },
     complainant: {
       type: mongoose.Schema.Types.ObjectId,

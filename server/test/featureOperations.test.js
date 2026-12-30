@@ -17,6 +17,7 @@ import Proposal from "../models/proposal.js";
 import FamilySheet from "../models/FamilySheet.js";
 import FamilyExpense from "../models/FamilyExpense.js";
 import Maintenance from "../models/Maintenance.js";
+import Complaint from "../models/Complaint.js";
 import EncryptedKeyring from "../models/EncryptedKeyring.js";
 import User from "../models/User.js";
 
@@ -26,7 +27,8 @@ test("sensitive feature values have no plaintext model paths", () => {
         [Proposal, ["title", "description", "type", "votes"]],
         [FamilySheet, ["name", "description", "members"]],
         [FamilyExpense, ["title", "amount", "category", "date", "month", "note", "addedBy"]],
-        [Maintenance, ["itemName", "category", "lastServiced", "intervalDays", "nextMaintenance", "notes"]]
+        [Maintenance, ["itemName", "category", "lastServiced", "intervalDays", "nextMaintenance", "notes"]],
+        [Complaint, ["title", "description", "flatNumber"]]
     ];
 
     for (const [model, plaintextFields] of models) {
@@ -48,6 +50,29 @@ test("user lookup fields are retained without symmetric database indexes", () =>
         assert.ok(User.schema.path(field));
     }
     assert.deepEqual(User.schema.indexes(), []);
+});
+
+test("admin accounts are valid without a flat while resident and committee accounts require one", async () => {
+    const account = {
+        username: "test-user",
+        email: "test-user@example.com",
+        password: "password-hash"
+    };
+    const admin = new User({ ...account, role: "admin" });
+    const staff = new User({ ...account, role: "staff" });
+    const resident = new User({ ...account, role: "resident" });
+    const committee = new User({ ...account, role: "committee" });
+
+    await assert.doesNotReject(() => admin.validate());
+    await assert.doesNotReject(() => staff.validate());
+    await assert.rejects(
+        () => resident.validate(),
+        (error) => error.name === "ValidationError" && error.errors.flatNumber?.kind === "required"
+    );
+    await assert.rejects(
+        () => committee.validate(),
+        (error) => error.name === "ValidationError" && error.errors.flatNumber?.kind === "required"
+    );
 });
 
 test("family sheet access remains limited to owner and listed members", () => {

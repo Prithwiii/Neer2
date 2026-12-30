@@ -106,7 +106,7 @@ function Sidebar({ open, role, onClose }) {
           </Link>
           */}
 
-          {role === "committee" && (
+          {(role === "committee" || role === "admin") && (
             <Link
               className={linkClassName("/building-layout/manage")}
               to="/building-layout/manage"
@@ -180,9 +180,17 @@ function Sidebar({ open, role, onClose }) {
             Maintenance
           </Link>
 
-          
+          {role === "admin" && (
+            <Link
+              className={linkClassName("/admin/accounts")}
+              to="/admin/accounts"
+              onClick={onClose}
+            >
+              {navIcon("♙")}
+              Account Management
+            </Link>
+          )}
 
-          
 
           {/* add new features here later */}
         </nav>

@@ -9,8 +9,14 @@ function Complaints({ token, role, view = "all" }) {
   const [complaints, setComplaints] = useState([]);
   const [filter, setFilter] = useState("all");
   const [userFlatNumber, setUserFlatNumber] = useState("");
+  const [userId, setUserId] = useState("");
+  const [editingId, setEditingId] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editFlatNumber, setEditFlatNumber] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const canReview = ["staff", "committee", "admin"].includes(role);
 
   const loadComplaints = useCallback(async () => {
     try {
@@ -32,6 +38,7 @@ function Complaints({ token, role, view = "all" }) {
     if (response.ok) {
       const profile = await response.json();
       setUserFlatNumber(profile.flatNumber || "");
+      setUserId(profile._id || "");
     }
   }, [token]);
 
@@ -87,12 +94,52 @@ function Complaints({ token, role, view = "all" }) {
     }
   };
 
-  const visibleComplaints = role === "staff" && filter !== "all"
+  const editComplaint = async (event, id) => {
+    event.preventDefault();
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await fetch(`${COMPLAINT_API}/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: editTitle,
+          description: editDescription,
+          flatNumber: editFlatNumber,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to edit complaint");
+
+      setComplaints((current) => current.map((complaint) => (
+        complaint._id === data._id ? data : complaint
+      )));
+      setEditingId("");
+      setMessage("Complaint updated.");
+    } catch (requestError) {
+      setError(requestError.message || "Could not connect to server");
+    }
+  };
+
+  const beginEditing = (complaint) => {
+    setEditingId(complaint._id);
+    setEditTitle(complaint.title);
+    setEditDescription(complaint.description);
+    setEditFlatNumber(complaint.flatNumber);
+    setMessage("");
+    setError("");
+  };
+
+  const visibleComplaints = canReview && filter !== "all"
     ? complaints.filter((complaint) => complaint.status === filter)
     : complaints;
 
   const normalizedFlat = userFlatNumber.trim().toUpperCase();
-  const complaintsAgainstMyFlat = role !== "staff" && normalizedFlat
+  const complaintsAgainstMyFlat = normalizedFlat
     ? visibleComplaints.filter((complaint) => (complaint.flatNumber || "").toUpperCase() === normalizedFlat)
     : [];
   const complaintsToDisplay = view === "my-flat" ? complaintsAgainstMyFlat : visibleComplaints;
@@ -106,24 +153,43 @@ function Complaints({ token, role, view = "all" }) {
         <span className={`complaint-status-badge complaint-status-${complaint.status}`}>{complaint.status === "pending" ? "Pending review" : complaint.status[0].toUpperCase() + complaint.status.slice(1)}</span>
         <span className="complaint-date">{new Date(complaint.createdAt).toLocaleDateString()}</span>
       </div>
-      <h3>{complaint.title}</h3>
-      <p className="complaint-description">{complaint.description}</p>
-      <div className="complaint-details">
-        <span><small>Flat against</small><strong>{complaint.flatNumber}</strong></span>
-        <span><small>Submitted by</small><strong>{complaint.complainant?.username || "Unknown"}</strong></span>
-      </div>
-      {role === "staff" && complaint.complainant?.email && <p className="complaint-email">{complaint.complainant.email}</p>}
+      {editingId === complaint._id ? (
+        <form className="proposal-form" onSubmit={(event) => editComplaint(event, complaint._id)}>
+          <input value={editTitle} onChange={(event) => setEditTitle(event.target.value)} placeholder="Complaint title" required />
+          <textarea value={editDescription} onChange={(event) => setEditDescription(event.target.value)} placeholder="Complaint description" required />
+          <input value={editFlatNumber} onChange={(event) => setEditFlatNumber(event.target.value)} placeholder="Flat number the complaint is against" required />
+          <div className="proposal-actions">
+            <button className="primary" type="submit">Save changes</button>
+            <button className="secondary" type="button" onClick={() => setEditingId("")}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <h3>{complaint.title}</h3>
+          <p className="complaint-description">{complaint.description}</p>
+          <div className="complaint-details">
+            <span><small>Flat against</small><strong>{complaint.flatNumber}</strong></span>
+            <span><small>Submitted by</small><strong>{complaint.complainant?.username || "Unknown"}</strong></span>
+          </div>
+        </>
+      )}
+      {canReview && complaint.complainant?.email && <p className="complaint-email">{complaint.complainant.email}</p>}
       {complaint.verifiedAt && <p className="complaint-history">Verified {new Date(complaint.verifiedAt).toLocaleString()}</p>}
       {complaint.rejectedAt && <p className="complaint-history">Rejected {new Date(complaint.rejectedAt).toLocaleString()}</p>}
-      {role === "staff" && complaint.status === "pending" && (
+      {canReview && complaint.status === "pending" && (
         <div className="proposal-actions">
           <button className="primary" onClick={() => updateStatus(complaint._id, "verify")}>Accept Complaint</button>
           <button className="secondary" onClick={() => updateStatus(complaint._id, "reject")}>Reject Complaint</button>
         </div>
       )}
-      {role === "staff" && (
+      {complaint.complainant?._id === userId && (
         <div className="complaint-delete-row">
-          <button className="complaint-delete-button" onClick={() => deleteComplaint(complaint._id)}>Delete complaint</button>
+          {complaint.status === "pending" && editingId !== complaint._id && (
+            <button className="secondary" onClick={() => beginEditing(complaint)}>Edit complaint</button>
+          )}
+          {editingId !== complaint._id && (
+            <button className="complaint-delete-button" onClick={() => deleteComplaint(complaint._id)}>Delete complaint</button>
+          )}
         </div>
       )}
     </div>
@@ -134,13 +200,13 @@ function Complaints({ token, role, view = "all" }) {
       <div className="dashboard-header">
         <div>
             <h1>{view === "my-flat" ? "Complaints Against My Flat" : "All Complaints"}</h1>
-            <p>{role === "staff" ? "Review all submitted complaints." : "View officially verified complaints."}</p>
+            <p>{canReview ? "Review all submitted complaints." : "View verified complaints and manage your own submissions."}</p>
         </div>
       </div>
 
       <div className="feature-stat-grid" aria-label="Complaint summary">
         <div className="feature-stat-card"><span>Total records</span><strong>{complaints.length}</strong></div>
-        <div className="feature-stat-card"><span>{role === "staff" ? "Pending review" : "Verified"}</span><strong>{role === "staff" ? pendingCount : verifiedCount}</strong></div>
+        <div className="feature-stat-card"><span>{canReview ? "Pending review" : "Verified"}</span><strong>{canReview ? pendingCount : verifiedCount}</strong></div>
         <div className="feature-stat-card"><span>Rejected</span><strong>{rejectedCount}</strong></div>
       </div>
 
@@ -150,7 +216,7 @@ function Complaints({ token, role, view = "all" }) {
         {role !== "staff" && <Link to="/complaints/my-flat">Against My Flat</Link>}
       </nav>
 
-      {role === "staff" && (
+      {canReview && (
         <div className="dashboard-menu">
           {["all", "pending", "verified", "rejected"].map((status) => (
             <button
@@ -167,10 +233,11 @@ function Complaints({ token, role, view = "all" }) {
 
       <div className="dashboard-panel">
         <div className="panel-card">
-          <h2>{role === "staff" ? `Complaints (${visibleComplaints.length})` : view === "my-flat" ? `Complaints Against My Flat (${complaintsToDisplay.length})` : "Verified Complaints"}</h2>
-          {error && !message && <p className="form-message">{error}</p>}
+          <h2>{canReview ? `Complaints (${visibleComplaints.length})` : view === "my-flat" ? `Complaints Against My Flat (${complaintsToDisplay.length})` : "Visible Complaints"}</h2>
+          {error && <p className="form-message">{error}</p>}
+          {message && <p className="form-message">{message}</p>}
           {complaintsToDisplay.length === 0 ? (
-            <div className="feature-empty-state"><span className="feature-empty-icon">!</span><strong>{view === "my-flat" ? "No complaints found" : "No complaints in this view"}</strong><span>{view === "my-flat" ? `No verified complaints are listed against ${normalizedFlat || "your flat"}.` : role === "staff" ? "There are no complaints in this category." : "No verified complaints have been published."}</span></div>
+            <div className="feature-empty-state"><span className="feature-empty-icon">!</span><strong>{view === "my-flat" ? "No complaints found" : "No complaints in this view"}</strong><span>{view === "my-flat" ? `No visible complaints are listed against ${normalizedFlat || "your flat"}.` : canReview ? "There are no complaints in this category." : "No verified complaints or your own submissions are available."}</span></div>
           ) : (
             complaintsToDisplay.map(renderComplaint)
           )}

@@ -80,7 +80,7 @@ function ManageBuildingLayout({ token, role }) {
   }, [token]);
 
   useEffect(() => {
-    if (!token || role !== "committee") return;
+    if (!token || (role !== "committee" && role !== "admin")) return;
 
     (async () => {
       setLoading(true);
@@ -98,7 +98,7 @@ function ManageBuildingLayout({ token, role }) {
     })();
   }, [token, role, loadLayout]);
 
-  if (role !== "committee") {
+  if (role !== "committee" && role !== "admin") {
     return <Navigate to="/building-layout" replace />;
   }
 

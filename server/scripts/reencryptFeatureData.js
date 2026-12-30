@@ -8,13 +8,15 @@ import FamilyExpense from "../models/FamilyExpense.js";
 import FamilySheet from "../models/FamilySheet.js";
 import Maintenance from "../models/Maintenance.js";
 import Proposal from "../models/proposal.js";
+import Complaint from "../models/Complaint.js";
 
 const models = [
     ["bills", Bill],
     ["proposals", Proposal],
     ["family sheets", FamilySheet],
     ["family expenses", FamilyExpense],
-    ["maintenance items", Maintenance]
+    ["maintenance items", Maintenance],
+    ["complaints", Complaint]
 ];
 
 if (!process.argv.includes("--confirm")) {

@@ -1,14 +1,5 @@
-console.log("seeding the building layout");
-
-// same DNS override server.js uses, the Atlas SRV lookup fails without it
-import dns from "dns";
-dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1"]);
-
-import dotenv from "dotenv";
-dotenv.config();
-
-import connectDB from "./config/db.js";
 import BuildingLocation from "./models/BuildingLocation.js";
+import { runSeed } from "./utils/runSeed.js";
 
 // The building is a 12 storey point tower with a basement: every residential
 // floor wraps four flats around a central core holding the lifts and stairs.
@@ -293,10 +284,7 @@ const buildLayout = () => {
     return locations;
 };
 
-const run = async () => {
-
-    await connectDB();
-
+const seedLayout = async () => {
     let added = 0;
     let skipped = 0;
     let updated = 0;
@@ -307,19 +295,6 @@ const run = async () => {
             name: item.name,
             floor: item.floor
         });
-
-        // if (!exists) {
-        //     await BuildingLocation.create(item);
-        //     added++;
-        // } else if (item.flatNumber && exists.flatNumber !== item.flatNumber) {
-        //     // fills in the flat number on layouts seeded before flats were
-        //     // linked to residents through User.flatNumber
-        //     exists.flatNumber = item.flatNumber;
-        //     await exists.save();
-        //     updated++;
-        // } else {
-        //     skipped++;
-        // }
 
         if (!exists) {
             await BuildingLocation.create(item);
@@ -334,7 +309,7 @@ const run = async () => {
             
             if (!exists.state) {
                 exists.state = item.state;
-                changed = true
+                changed = true;
             }
 
             if (changed) {
@@ -351,8 +326,6 @@ const run = async () => {
     console.log(`Added: ${added} locations`);
     console.log(`Updated: ${updated} locations`);
     console.log(`Already up to date: ${skipped} locations`);
-    console.log("Seeding done.");
-    process.exit(0);
 };
 
-run();
+await runSeed("Building layout", seedLayout);

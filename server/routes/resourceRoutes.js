@@ -2,6 +2,7 @@ import express from "express";
 import Resource from "../models/Resource.js";
 import Booking from "../models/Booking.js";
 import protect from "../middleware/authMiddleware.js";
+import { hasCommitteePrivileges } from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
@@ -21,7 +22,7 @@ router.get("/", protect, async (req, res) => {
 // Add a new common space or facility (committee only)
 router.post("/", protect, async (req, res) => {
   try {
-    if (req.user.role !== "committee") {
+    if (!hasCommitteePrivileges(req.user.role)) {
       return res.status(403).json({
         message: "Only committee members can add spaces or facilities",
       });
@@ -58,7 +59,7 @@ router.post("/", protect, async (req, res) => {
 // Edit a common space or facility (committee only)
 router.put("/:id", protect, async (req, res) => {
   try {
-    if (req.user.role !== "committee") {
+    if (!hasCommitteePrivileges(req.user.role)) {
       return res.status(403).json({
         message: "Only committee members can edit spaces or facilities",
       });
@@ -102,7 +103,7 @@ router.put("/:id", protect, async (req, res) => {
 // Delete a common space or facility (committee only)
 router.delete("/:id", protect, async (req, res) => {
   try {
-    if (req.user.role !== "committee") {
+    if (!hasCommitteePrivileges(req.user.role)) {
       return res.status(403).json({
         message: "Only committee members can delete spaces or facilities",
       });

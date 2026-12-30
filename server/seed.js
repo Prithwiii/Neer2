@@ -1,10 +1,5 @@
-console.log("seeding default spaces and facilities");
-
-import dotenv from "dotenv";
-dotenv.config();
-
-import connectDB from "./config/db.js";
 import Resource from "./models/Resource.js";
+import { runSeed } from "./utils/runSeed.js";
 
 const defaultResources = [
     { name: "Community Room", category: "space", description: "Shared indoor space for gatherings and events" },
@@ -15,12 +10,8 @@ const defaultResources = [
     { name: "Swimming Pool", category: "facility", description: "Community swimming pool" },
 ];
 
-const run = async () => {
-
-    await connectDB();
-
+const seedResources = async () => {
     for (const item of defaultResources) {
-
         const exists = await Resource.findOne({ name: item.name });
 
         if (!exists) {
@@ -30,9 +21,6 @@ const run = async () => {
             console.log(`Already exists: ${item.name}`);
         }
     }
-
-    console.log("Seeding done.");
-    process.exit(0);
 };
 
-run();
+await runSeed("Resource", seedResources);

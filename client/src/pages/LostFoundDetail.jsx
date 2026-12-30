@@ -172,7 +172,7 @@ function LostFoundDetail({ token, role }) {
 
     // committee members act as the moderators for the board, they can take a
     // post down but they cannot edit somebody else's wording
-    const canModerate = role === "committee";
+    const canModerate = role === "committee" || role === "admin";
 
     // "Returned" reads oddly for a lost item the owner got back, so the wording
     // follows whichever way round the post was made

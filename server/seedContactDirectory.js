@@ -1,8 +1,5 @@
-import dotenv from "dotenv";
-dotenv.config();
-
-import connectDB from "./config/db.js";
 import Contact from "./models/Contact.js";
+import { runSeed } from "./utils/runSeed.js";
 
 const defaultContacts = [
   {
@@ -97,9 +94,7 @@ const defaultContacts = [
   },
 ];
 
-const run = async () => {
-  await connectDB();
-
+const seedContacts = async () => {
   for (const item of defaultContacts) {
     const exists = await Contact.findOne({ category: item.category, name: item.name });
 
@@ -110,9 +105,6 @@ const run = async () => {
       console.log(`Already exists: ${item.category} / ${item.name}`);
     }
   }
-
-  console.log("Contact directory seeding complete.");
-  process.exit(0);
 };
 
-run();
+await runSeed("Contact directory", seedContacts);

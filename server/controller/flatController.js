@@ -12,17 +12,19 @@ const normalizeFlatNumber = (value) => {
         : normalized;
 };
 
+const RESIDENT_ROLES = ["resident", "committee"];
+
 export const getFlats = async (req, res) => {
     try {
         const flats = await BuildingLocation.find({
             category: "Flat"
-        }).sort({floor: 1, flatNumber: 1});
+        }).sort({ floor: 1, flatNumber: 1 });
 
         const users = await User.find(
-            { role: { $ne: "staff" } },
+            { role: { $in: RESIDENT_ROLES } },
             "username email role flatNumber"
         );
-        
+
         const result = flats.map((flat) => {
             const flatNumber = normalizeFlatNumber(flat.flatNumber);
             const residents = users
@@ -32,7 +34,7 @@ export const getFlats = async (req, res) => {
                     username: user.username,
                     email: user.email,
                     role: user.role
-                }))
+                }));
 
             return {
                 _id: flat._id,
@@ -82,7 +84,7 @@ export const updateFlatState = async (req, res) => {
         if (state === "Occupied") {
             const targetFlatNumber = normalizeFlatNumber(flat.flatNumber);
             const residents = await User.find(
-                { role: { $ne: "staff" } },
+                { role: { $in: RESIDENT_ROLES } },
                 "flatNumber"
             );
             const hasResident = residents.some(
@@ -98,7 +100,6 @@ export const updateFlatState = async (req, res) => {
         }
 
         flat.state = state;
-
         await flat.save();
 
         res.json({
@@ -113,7 +114,6 @@ export const updateFlatState = async (req, res) => {
         });
     } catch (error) {
         console.error("Error updating flat state:", error);
-
         res.status(500).json({
             message: "Failed to update flat state"
         });

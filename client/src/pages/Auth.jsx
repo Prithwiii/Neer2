@@ -9,7 +9,6 @@ function Auth({ token, onLogin }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [roleSelect, setRoleSelect] = useState("resident");
   const [flatNumber, setFlatNumber] = useState("");
   const [message, setMessage] = useState("");
 
@@ -26,11 +25,11 @@ function Auth({ token, onLogin }) {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ username, email, password, role: roleSelect, flatNumber }),
+      body: JSON.stringify({ username, email, password, flatNumber }),
     });
 
     const data = await response.json();
-    setMessage(JSON.stringify(data, null, 2));
+    setMessage(data.message || (response.ok ? "Registration successful" : "Registration failed"));
     if (data.token) {
       localStorage.setItem("token", data.token);
       if (data.role) localStorage.setItem("role", data.role);
@@ -51,7 +50,7 @@ function Auth({ token, onLogin }) {
     });
 
     const data = await response.json();
-    setMessage(JSON.stringify(data, null, 2));
+    setMessage(data.message || (response.ok ? "Login successful" : "Login failed"));
 
     if (data.token) {
       localStorage.setItem("token", data.token);
@@ -92,32 +91,22 @@ function Auth({ token, onLogin }) {
                 <p>Set up your profile in a few simple steps.</p>
               </div>
               <label htmlFor="register-username">Username</label>
-              <input id="register-username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Your name" />
-              <label htmlFor="register-role">Account type</label>
-              <select id="register-role" value={roleSelect} onChange={(e) => { setRoleSelect(e.target.value); if (e.target.value === "staff") setFlatNumber(""); }}>
-                <option value="resident">Resident</option>
-                <option value="committee">Committee Member</option>
-                <option value="staff">Staff</option>
-              </select>
-              {roleSelect !== "staff" && (
-                <>
-                  <label htmlFor="register-flat">Flat number</label>
-                  <input
-                    id="register-flat"
-                    value={flatNumber}
-                    onChange={(e) => setFlatNumber(e.target.value.toUpperCase())}
-                    placeholder="e.g. 10-A"
-                    pattern="[0-9]+-[A-Z]"
-                    title="Use the format 10-A"
-                    required
-                  />
-                </>
-              )}
+              <input id="register-username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Your name" required />
+              <label htmlFor="register-flat">Flat number</label>
+              <input
+                id="register-flat"
+                value={flatNumber}
+                onChange={(e) => setFlatNumber(e.target.value.toUpperCase())}
+                placeholder="e.g. 10-A"
+                pattern="[0-9]+-[A-Z]"
+                title="Use the format 10-A"
+                required
+              />
               <label htmlFor="register-email">Email address</label>
-              <input id="register-email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              <input id="register-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
               <label htmlFor="register-password">Password</label>
-              <input id="register-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" />
-              <p className="auth-role-note">{roleSelect === "resident" ? "Stay connected with your building." : roleSelect === "committee" ? "Help shape your community." : "Keep building operations moving."}</p>
+              <input id="register-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" required />
+              <p className="auth-role-note">Self-registration creates a resident account. Staff and committee roles must be assigned by an administrator.</p>
               <button type="submit">Register</button>
             </form>
           ) : (
@@ -128,16 +117,16 @@ function Auth({ token, onLogin }) {
                 <p>Your building is waiting for you.</p>
               </div>
               <label htmlFor="login-email">Email address</label>
-              <input id="login-email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              <input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
               <label htmlFor="login-password">Password</label>
-              <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
+              <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" required />
               <button type="submit">Login</button>
             </form>
           )}
           <p className="auth-secure-note"><span aria-hidden="true">●</span> Your account details stay protected.</p>
         </section>
       </div>
-      <pre>{message}</pre>
+      {message && <p role="status">{message}</p>}
     </div>
   );
 }

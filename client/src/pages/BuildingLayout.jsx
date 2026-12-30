@@ -65,7 +65,7 @@ function BuildingLayout({ token, role }) {
       <div className="library-header">
         <h2>Building Layout</h2>
 
-        {role === "committee" && (
+        {(role === "committee" || role === "admin") && (
           <Link to="/building-layout/manage" className="create-book-link">
             Manage Building Layout
           </Link>

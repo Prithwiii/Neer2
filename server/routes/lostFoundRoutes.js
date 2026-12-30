@@ -10,13 +10,13 @@ import {
 } from "../controller/lostFoundController.js";
 
 import protect from "../middleware/authMiddleware.js";
-import requireRole from "../middleware/roleMiddleware.js";
+import requireRole, { COMMITTEE_ROLES } from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
 // the board belongs to the people living in the building, so posting is left to
 // residents and committee members while everyone signed in can read it
-const canPost = [protect, requireRole("resident", "committee")];
+const canPost = [protect, requireRole("resident", ...COMMITTEE_ROLES)];
 
 router.get("/", protect, getLostFoundPosts);
 router.get("/:id", protect, getLostFoundPost);

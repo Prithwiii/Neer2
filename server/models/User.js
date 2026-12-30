@@ -7,6 +7,8 @@ import {
 
 const protectedFields = ["username", "email", "flatNumber"];
 
+export const USER_ROLES = Object.freeze(["staff", "resident", "committee", "admin"]);
+
 const userSchema = new mongoose.Schema(
     {
         username: {
@@ -17,7 +19,8 @@ const userSchema = new mongoose.Schema(
         email: {
             type: String,
             required: true,
-            lowercase: true
+            lowercase: true,
+            trim: true
         },
         password: {
             type: String,
@@ -25,7 +28,7 @@ const userSchema = new mongoose.Schema(
         },
         role: {
             type: String,
-            enum: ["staff", "resident", "committee"],
+            enum: USER_ROLES,
             default: "resident"
         },
         flatNumber: {
@@ -33,7 +36,7 @@ const userSchema = new mongoose.Schema(
             trim: true,
             uppercase: true,
             required: function () {
-                return this.role !== "staff";
+                return this.role === "resident" || this.role === "committee";
             },
             match: [/^\d+-[A-Z]$/, "Flat number must use the format 10-A"]
         },

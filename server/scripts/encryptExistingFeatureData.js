@@ -8,6 +8,7 @@ import FamilyExpense from "../models/FamilyExpense.js";
 import FamilySheet from "../models/FamilySheet.js";
 import Maintenance from "../models/Maintenance.js";
 import Proposal from "../models/proposal.js";
+import Complaint from "../models/Complaint.js";
 
 const features = [
     {
@@ -34,6 +35,11 @@ const features = [
         name: "maintenance items",
         model: Maintenance,
         fields: ["itemName", "category", "lastServiced", "intervalDays", "nextMaintenance", "notes"]
+    },
+    {
+        name: "complaints",
+        model: Complaint,
+        fields: ["title", "description", "flatNumber"]
     }
 ];
 

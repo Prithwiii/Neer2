@@ -6,13 +6,13 @@ import BuildingLocation, {
 } from "../models/BuildingLocation.js";
 import User from "../models/User.js";
 import protect from "../middleware/authMiddleware.js";
-import requireRole from "../middleware/roleMiddleware.js";
+import requireRole, { COMMITTEE_ROLES } from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
 // committee members act as the admins for the building layout, matching the
 // noticeboard and space/facility features
-const committeeOnly = [protect, requireRole("committee")];
+const committeeOnly = [protect, requireRole(...COMMITTEE_ROLES)];
 
 const FLAT_NUMBER_PATTERN = /^\d+-[A-Z]$/;
 
@@ -105,7 +105,7 @@ const withResidents = async (locations) => {
 
   // only the username is exposed here, never the email
   const flatNumberSet = new Set(flatNumbers);
-  const users = (await User.find({ role: { $ne: "staff" } })
+  const users = (await User.find({ role: { $in: ["resident", "committee"] } })
     .select("username flatNumber")
     .sort({ _id: 1 }))
     .filter((user) => flatNumberSet.has(user.flatNumber));
@@ -160,7 +160,7 @@ router.get("/", protect, async (req, res) => {
 // Get the accounts a committee member can move into a flat (committee only)
 router.get("/residents", committeeOnly, async (req, res) => {
   try {
-    const residents = await User.find({ role: { $ne: "staff" } })
+    const residents = await User.find({ role: { $in: ["resident", "committee"] } })
       .select("username email flatNumber")
       .sort({ _id: 1 });
     residents.sort((left, right) => left.username.localeCompare(right.username));
@@ -314,7 +314,7 @@ router.put("/:id/residents", committeeOnly, async (req, res) => {
 
     const users = await User.find({
       _id: { $in: validIds },
-      role: { $ne: "staff" },
+      role: { $in: ["resident", "committee"] },
     });
 
     if (users.length !== uniqueIds.length) {
