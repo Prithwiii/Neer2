@@ -1,0 +1,40 @@
+# User profile encryption
+
+The `User` model stores `username`, `email`, and `flatNumber` as custom
+RSA-OAEP ciphertext. The RSA key generation and modular exponentiation are
+implemented in `utils/rsa.js`; OAEP uses the project SHA-256 implementation in
+`utils/sha256.js`. OS-provided random bytes are used for RSA key generation and
+OAEP seeds.
+
+The user-data RSA keyring is wrapped with the existing custom textbook-RSA
+keyring wrapper using `RSA_KEYRING_ROOT_KEYS`. No AES, HMAC, or other symmetric
+encryption is used for user profile data. Since encrypted fields use randomized
+RSA-OAEP, exact-match lookups scan and decrypt user records rather than using
+deterministic lookup indexes. Passwords remain bcrypt hashes; password hashing
+is separate from profile encryption.
+
+This custom cryptography is for coursework only and is not suitable for real
+sensitive data. RSA-OAEP with a 3072-bit key limits each directly encrypted
+field to 318 UTF-8 bytes.
+
+## Fresh setup
+
+The old profile scheme used Node crypto and an AES-wrapped keyring. It is not
+compatible with this custom implementation. The fresh-data reset below deletes
+all user accounts and the old user-data keyring; it does not change the
+separate feature RSA keyring. Other feature collections are left untouched and
+may retain references to deleted user IDs.
+
+1. Stop the server and back up MongoDB if you may need the old accounts.
+2. Ensure `RSA_KEYRING_ROOT_KEYS` is configured and the feature RSA keyring
+   already exists in MongoDB.
+3. From `server`, run `npm run user-data:reset -- --confirm`. This deletes all
+   user accounts, removes the old user-data keyring, and drops its old lookup
+   indexes.
+4. Run `npm run user-data:setup` to generate and RSA-wrap a new custom
+   user-data keyring.
+5. Start the server. New registrations use custom RSA-OAEP encryption.
+
+`USER_DATA_KEY_ENCRYPTION_KEY` is no longer used and can be removed from the
+server environment after the reset. Keep `RSA_KEYRING_ROOT_KEYS` outside source
+control because it contains private RSA key material.

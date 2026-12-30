@@ -104,12 +104,12 @@ const withResidents = async (locations) => {
   }
 
   // only the username is exposed here, never the email
-  const users = await User.find({
-    flatNumber: { $in: flatNumbers },
-    role: { $in: ["resident", "committee"] },
-  })
+  const flatNumberSet = new Set(flatNumbers);
+  const users = (await User.find({ role: { $in: ["resident", "committee"] } })
     .select("username flatNumber")
-    .sort({ username: 1 });
+    .sort({ _id: 1 }))
+    .filter((user) => flatNumberSet.has(user.flatNumber));
+  users.sort((left, right) => left.username.localeCompare(right.username));
 
   const byFlat = new Map();
   for (const user of users) {
@@ -162,7 +162,8 @@ router.get("/residents", committeeOnly, async (req, res) => {
   try {
     const residents = await User.find({ role: { $in: ["resident", "committee"] } })
       .select("username email flatNumber")
-      .sort({ username: 1 });
+      .sort({ _id: 1 });
+    residents.sort((left, right) => left.username.localeCompare(right.username));
 
     res.json(residents);
   } catch (error) {

@@ -12,23 +12,19 @@ const normalizeFlatNumber = (value) => {
         : normalized;
 };
 
-const flatNumberPattern = (flatNumber) => new RegExp(
-    `^${String(flatNumber).replace("-", "-?")}$`,
-    "i"
-);
+const RESIDENT_ROLES = ["resident", "committee"];
 
 export const getFlats = async (req, res) => {
     try {
         const flats = await BuildingLocation.find({
             category: "Flat"
-        }).sort({floor: 1, flatNumber: 1});
+        }).sort({ floor: 1, flatNumber: 1 });
 
         const users = await User.find(
-            {
-                flatNumber: {$exists: true, $nin: [null, ""]}
-            },
-            "username email role flatNumber" );
-        
+            { role: { $in: RESIDENT_ROLES } },
+            "username email role flatNumber"
+        );
+
         const result = flats.map((flat) => {
             const flatNumber = normalizeFlatNumber(flat.flatNumber);
             const residents = users
@@ -38,7 +34,7 @@ export const getFlats = async (req, res) => {
                     username: user.username,
                     email: user.email,
                     role: user.role
-                }))
+                }));
 
             return {
                 _id: flat._id,
@@ -86,10 +82,15 @@ export const updateFlatState = async (req, res) => {
         }
 
         if (state === "Occupied") {
-            const hasResident = await User.exists({
-                flatNumber: flatNumberPattern(flat.flatNumber),
-                role: { $in: ["resident", "committee"] }
-            });
+            const targetFlatNumber = normalizeFlatNumber(flat.flatNumber);
+            const residents = await User.find(
+                { role: { $in: RESIDENT_ROLES } },
+                "flatNumber"
+            );
+            const hasResident = residents.some(
+                (resident) =>
+                    normalizeFlatNumber(resident.flatNumber) === targetFlatNumber
+            );
 
             if (!hasResident) {
                 return res.status(400).json({
@@ -99,7 +100,6 @@ export const updateFlatState = async (req, res) => {
         }
 
         flat.state = state;
-
         await flat.save();
 
         res.json({
@@ -114,7 +114,6 @@ export const updateFlatState = async (req, res) => {
         });
     } catch (error) {
         console.error("Error updating flat state:", error);
-
         res.status(500).json({
             message: "Failed to update flat state"
         });

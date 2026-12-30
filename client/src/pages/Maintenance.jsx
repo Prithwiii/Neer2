@@ -76,7 +76,8 @@ export default function Maintenance() {
       setShowForm(false);
       await loadItems();
     } catch (err) {
-      setError("Couldn't save that item. Please check the details and try again.");
+      const message = err.response?.data?.error || err.response?.data?.message;
+      setError(message || "Couldn't save that item. Please check the details and try again.");
     } finally {
       setSubmitting(false);
     }

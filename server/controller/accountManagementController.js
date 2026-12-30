@@ -1,5 +1,10 @@
 import User from "../models/User.js";
+import { RSA_OAEP_MAX_BYTES } from "../services/userDataCrypto.js";
 import { hashPassword } from "../utils/hashPassword.js";
+import {
+    findUserByEmail,
+    findUserByEmailOrUsername
+} from "../utils/userLookup.js";
 
 const MANAGEABLE_ROLES = ["resident", "committee"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -7,9 +12,8 @@ const ACCOUNT_FIELDS = "username email role flatNumber";
 
 export const getAccounts = async (req, res) => {
     try {
-        const users = await User.find()
-            .select(ACCOUNT_FIELDS)
-            .sort({ username: 1 });
+        const users = await User.find().select(ACCOUNT_FIELDS);
+        users.sort((left, right) => left.username.localeCompare(right.username));
 
         res.status(200).json(users);
     } catch (error) {
@@ -32,7 +36,7 @@ export const updateAccountRole = async (req, res) => {
             return res.status(400).json({ message: "Enter a valid email address" });
         }
 
-        const user = await User.findOne({ email: normalizedEmail });
+        const user = await findUserByEmail(normalizedEmail);
         if (!user) {
             return res.status(404).json({ message: "Account not found" });
         }
@@ -87,9 +91,20 @@ export const createStaffAccount = async (req, res) => {
         }
 
         const normalizedUsername = username.trim();
-        const existingUser = await User.findOne({
-            $or: [{ email: normalizedEmail }, { username: normalizedUsername }]
-        });
+        if (
+            [normalizedUsername, normalizedEmail]
+                .some((value) => Buffer.byteLength(value, "utf8") > RSA_OAEP_MAX_BYTES)
+        ) {
+            return res.status(400).json({
+                message: `Profile fields must be ${RSA_OAEP_MAX_BYTES} bytes or fewer`
+            });
+        }
+
+        const existingUser = await findUserByEmailOrUsername(
+            normalizedEmail,
+            normalizedUsername,
+            "username email"
+        );
         if (existingUser) {
             return res.status(409).json({
                 message: "An account with that email or username already exists"

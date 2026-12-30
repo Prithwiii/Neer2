@@ -4,6 +4,11 @@ import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import User from "./models/User.js";
 import { hashPassword } from "./utils/hashPassword.js";
+import { initializeUserDataCrypto } from "./services/userDataCrypto.js";
+import {
+    findUserByEmailOrUsername,
+    normalizeUserValue
+} from "./utils/userLookup.js";
 
 dotenv.config();
 
@@ -17,17 +22,17 @@ const seedAdmin = async () => {
     }
 
     await connectDB();
+    await initializeUserDataCrypto();
 
-    const existingUser = await User.findOne({
-        $or: [
-            { email: ADMIN_EMAIL },
-            { username: ADMIN_USERNAME }
-        ]
-    });
+    const existingUser = await findUserByEmailOrUsername(
+        ADMIN_EMAIL,
+        ADMIN_USERNAME,
+        "username email role"
+    );
 
     if (existingUser) {
         if (
-            existingUser.email === ADMIN_EMAIL &&
+            normalizeUserValue("email", existingUser.email) === ADMIN_EMAIL &&
             existingUser.username === ADMIN_USERNAME &&
             existingUser.role === "admin"
         ) {

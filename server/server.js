@@ -1,7 +1,6 @@
 console.log("this is from server");
 
-import dns from "dns";
-dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1"]);
+import "./config/dns.js";
 
 import dotenv from "dotenv";
 dotenv.config();
@@ -27,12 +26,12 @@ import lostFoundRoutes from "./routes/lostFoundRoutes.js";
 import maintenanceRoutes from "./routes/maintenanceRoutes.js";
 import messageRoutes from "./routes/messageRoutes.js";
 import alertRoutes from "./routes/alertRoutes.js";
+import cryptoRoutes from "./routes/cryptoRoutes.js";
 
 
 import { initSocket } from "./config/socket.js";
 import { startEarthquakeMonitoring } from "./services/earthquakeService.js";
-
-connectDB();
+import { initializeUserDataCrypto } from "./services/userDataCrypto.js";
 
 const PORT = process.env.PORT || 5000;
 
@@ -53,19 +52,30 @@ app.use("/api/lost-found", lostFoundRoutes);
 //app.use("/api/cameras", cameraRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/alerts", alertRoutes);
+app.use("/api/crypto", cryptoRoutes);
 
 
-// Wrap the Express app in a raw HTTP server so Socket.io can attach
-// to the same port instead of needing a separate one.
-const httpServer = http.createServer(app);
-const io = initSocket(httpServer);
+const startServer = async () => {
+  await connectDB();
+  await initializeUserDataCrypto();
 
-// Exposes the io instance to REST controllers, so a plain HTTP POST
-// can still broadcast in real time to every connected socket.
-app.set("io", io);
+  // Wrap the Express app in a raw HTTP server so Socket.io can attach
+  // to the same port instead of needing a separate one.
+  const httpServer = http.createServer(app);
+  const io = initSocket(httpServer);
 
-startEarthquakeMonitoring(io);
+  // Exposes the io instance to REST controllers, so a plain HTTP POST
+  // can still broadcast in real time to every connected socket.
+  app.set("io", io);
 
-httpServer.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  startEarthquakeMonitoring(io);
+
+  httpServer.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+};
+
+startServer().catch((error) => {
+  console.error("Server startup failed:", error.message);
+  process.exit(1);
 });
