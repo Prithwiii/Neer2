@@ -1,16 +1,11 @@
-import dotenv from "dotenv";
-import mongoose from "mongoose";
-
-import connectDB from "./config/db.js";
 import User from "./models/User.js";
 import { hashPassword } from "./utils/hashPassword.js";
 import { initializeUserDataCrypto } from "./services/userDataCrypto.js";
+import { runSeed } from "./utils/runSeed.js";
 import {
     findUserByEmailOrUsername,
     normalizeUserValue
 } from "./utils/userLookup.js";
-
-dotenv.config();
 
 const ADMIN_USERNAME = "NEER_ADMIN_0";
 const ADMIN_EMAIL = "ADMIN0@NEER.COM".toLowerCase();
@@ -21,7 +16,6 @@ const seedAdmin = async () => {
         throw new Error("ADMIN_PASS_NEER must be set to seed the admin account");
     }
 
-    await connectDB();
     await initializeUserDataCrypto();
 
     const existingUser = await findUserByEmailOrUsername(
@@ -55,11 +49,4 @@ const seedAdmin = async () => {
     console.log("Seed admin account created.");
 };
 
-try {
-    await seedAdmin();
-} catch (error) {
-    console.error("Admin seed failed:", error.message);
-    process.exitCode = 1;
-} finally {
-    await mongoose.disconnect();
-}
+await runSeed("Admin account", seedAdmin);
