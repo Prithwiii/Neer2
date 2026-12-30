@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import User from "../models/User.js"
+import User, { USER_ROLES } from "../models/User.js";
 
 const protect = async(req, res, next) => {
     
@@ -21,6 +21,12 @@ const protect = async(req, res, next) => {
                 if (!req.user) {
                     return res.status(401).json({
                         message: "User account not found",
+                    });
+                }
+
+                if (!USER_ROLES.includes(req.user.role)) {
+                    return res.status(403).json({
+                        message: "This account has an invalid role",
                     });
                 }
 

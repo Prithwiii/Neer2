@@ -1,4 +1,5 @@
 import Notice from "../models/Notice.js";
+import { hasCommitteePrivileges } from "../middleware/roleMiddleware.js";
 
 const getNotices = async (req, res) => {
     try {
@@ -16,7 +17,7 @@ const getNotices = async (req, res) => {
 
 const createNotice = async (req, res) => {
     try {
-        if (req.user.role !== "committee") {
+        if (!hasCommitteePrivileges(req.user.role)) {
             return res.status(403).json({
                 message: "Only committee members can post notices"
             });

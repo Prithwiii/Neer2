@@ -90,7 +90,7 @@ function Noticeboard() {
         <div>
             <h1>Building Noticeboard</h1>
 
-            {role === "committee" && (
+            {(role === "committee" || role === "admin") && (
                 <form onSubmit={handlePostNotice}>
                     <h2>Post a Notice</h2>
 

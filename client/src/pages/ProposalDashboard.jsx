@@ -10,6 +10,7 @@ const dashboardOptions = [
 ];
 
 function ProposalDashboard({ token, role }) {
+  const hasCommitteePrivileges = role === "committee" || role === "admin";
   const [proposals, setProposals] = useState([]);
   const defaultPanel = role === "resident" ? "vote" : "create";
   const [activePanel, setActivePanel] = useState(defaultPanel);
@@ -106,14 +107,14 @@ function ProposalDashboard({ token, role }) {
       <div className="feature-stat-grid" aria-label="Proposal summary">
         <div className="feature-stat-card"><span>Active proposals</span><strong>{proposals.length}</strong></div>
         <div className="feature-stat-card"><span>Total votes</span><strong>{totalVotes}</strong></div>
-        <div className="feature-stat-card"><span>Workspace</span><strong>{role === "committee" ? "Committee" : "Resident"}</strong></div>
+        <div className="feature-stat-card"><span>Workspace</span><strong>{hasCommitteePrivileges ? "Committee" : "Resident"}</strong></div>
       </div>
 
       <div className="dashboard-menu">
         {dashboardOptions
           .filter((opt) => {
             if (role === "resident") return opt.key === "vote";
-            return role === "committee";
+            return hasCommitteePrivileges;
           })
           .map((option) => (
             <button

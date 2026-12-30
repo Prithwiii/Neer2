@@ -16,13 +16,13 @@ import {
 } from "../controller/familyExpenseController.js";
 
 import protect from "../middleware/authMiddleware.js";
-import requireRole from "../middleware/roleMiddleware.js";
+import requireRole, { COMMITTEE_ROLES } from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
 // family sheets belong to the people living in the building, staff accounts
 // are not part of a family so they are kept out of the whole feature
-const familyOnly = [protect, requireRole("resident", "committee")];
+const familyOnly = [protect, requireRole("resident", ...COMMITTEE_ROLES)];
 
 router.get("/sheets", familyOnly, getFamilySheets);
 router.post("/sheets", familyOnly, createFamilySheet);

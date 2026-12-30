@@ -88,7 +88,7 @@ export const updateFlatState = async (req, res) => {
         if (state === "Occupied") {
             const hasResident = await User.exists({
                 flatNumber: flatNumberPattern(flat.flatNumber),
-                role: { $ne: "staff" }
+                role: { $in: ["resident", "committee"] }
             });
 
             if (!hasResident) {

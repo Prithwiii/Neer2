@@ -8,6 +8,7 @@ const RESOURCE_API = `${API_URL}/api/resources`;
 const BOOKING_API = `${API_URL}/api/bookings`;
 
 function Booking({ token, role }) {
+  const hasCommitteePrivileges = role === "committee" || role === "admin";
   const [resources, setResources] = useState([]);
   const [myBookings, setMyBookings] = useState([]);
   const [activeTab, setActiveTab] = useState("book");
@@ -237,7 +238,7 @@ function Booking({ token, role }) {
         >
           My Bookings
         </button>
-        {role === "committee" && (
+        {hasCommitteePrivileges && (
           <button
             type="button"
             className={activeTab === "manage" ? "active" : ""}
@@ -470,7 +471,7 @@ function Booking({ token, role }) {
           </div>
         )}
 
-        {activeTab === "manage" && role === "committee" && (
+        {activeTab === "manage" && hasCommitteePrivileges && (
           <div className="panel-card">
             <h2>{editingResourceId ? "Edit Space or Facility" : "Add a Space or Facility"}</h2>
             <form onSubmit={submitResource} className="booking-form">

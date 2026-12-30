@@ -5,6 +5,7 @@ import LostFoundPost, {
     ITEM_CATEGORIES,
     POST_STATUSES
 } from "../models/LostFoundPost.js";
+import { hasCommitteePrivileges } from "../middleware/roleMiddleware.js";
 
 // the board only ever shows who posted an item by name and flat, never an
 // email or any other private contact detail
@@ -108,7 +109,7 @@ const loadPostForUser = async (postId, user, { allowCommittee = false } = {}) =>
     }
 
     const isOwner = post.postedBy.toString() === user._id.toString();
-    const isCommittee = allowCommittee && user.role === "committee";
+    const isCommittee = allowCommittee && hasCommitteePrivileges(user.role);
 
     if (!isOwner && !isCommittee) {
         return {

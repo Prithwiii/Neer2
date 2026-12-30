@@ -1,0 +1,93 @@
+.admin-account-page {
+  display: grid;
+  gap: 20px;
+}
+
+.admin-account-card {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-account-card h2,
+.admin-account-card p {
+  margin: 0;
+}
+
+.admin-staff-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.admin-staff-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--nx-ink);
+  font-weight: 600;
+}
+
+.admin-account-page input,
+.admin-account-page select,
+.admin-account-page button {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--nx-border-strong);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.admin-account-page input,
+.admin-account-page select {
+  width: 100%;
+  background: var(--nx-surface);
+  color: var(--nx-ink);
+}
+
+.admin-account-page button {
+  background: var(--nx-deep);
+  color: white;
+  cursor: pointer;
+}
+
+.admin-account-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.admin-account-note {
+  color: var(--nx-muted);
+  font-size: 0.9rem;
+}
+
+.admin-account-feedback {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--nx-border);
+  border-radius: 6px;
+  background: var(--nx-soft);
+}
+
+.admin-account-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-account-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-account-table th,
+.admin-account-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--nx-border);
+}
+
+.admin-account-table th {
+  color: var(--nx-deep);
+}
+
+.admin-account-table td:last-child {
+  min-width: 120px;
+}

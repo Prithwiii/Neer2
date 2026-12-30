@@ -1,6 +1,6 @@
 import express from "express";
 import protect from "../middleware/authMiddleware.js";
-import requireRole from "../middleware/roleMiddleware.js";
+import requireRole, { COMMITTEE_ROLES } from "../middleware/roleMiddleware.js";
 import {
   createProposal,
   getProposals,
@@ -9,7 +9,7 @@ import {
 
 const router = express.Router();
 
-router.post("/", protect, requireRole("committee"), createProposal);
+router.post("/", protect, requireRole(...COMMITTEE_ROLES), createProposal);
 router.get("/", protect, getProposals);
 router.post("/:id/vote", protect, voteOnProposal);
 
