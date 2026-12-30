@@ -160,7 +160,8 @@ function DashboardHome({ role, token }) {
             if (profile.status === "fulfilled" && profile.value?.flatNumber && complaints.status === "fulfilled" && Array.isArray(complaints.value)) {
                 const flatNumber = profile.value.flatNumber.trim().toUpperCase();
                 next.complaintsAgainstMyFlat = complaints.value.filter(
-                    (complaint) => (complaint.flatNumber || "").trim().toUpperCase() === flatNumber
+                    (complaint) => complaint.status === "verified" &&
+                        (complaint.flatNumber || "").trim().toUpperCase() === flatNumber
                 ).length;
             }
 
