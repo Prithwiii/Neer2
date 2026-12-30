@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 // const PROPOSAL_API = "http://localhost:5001/api/proposals";
 const PROPOSAL_API = `${API_URL}/api/proposals`;
@@ -22,7 +23,7 @@ function ProposalDashboard({ token, role }) {
   const userId = localStorage.getItem("userId");
 
   const loadProposals = useCallback(async () => {
-    const response = await fetch(PROPOSAL_API, {
+    const response = await sessionFetch(PROPOSAL_API, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -47,7 +48,7 @@ function ProposalDashboard({ token, role }) {
 
   const createProposal = async (event) => {
     event.preventDefault();
-    const response = await fetch(PROPOSAL_API, {
+    const response = await sessionFetch(PROPOSAL_API, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -69,7 +70,7 @@ function ProposalDashboard({ token, role }) {
   };
 
   const voteProposal = async (proposalId, vote) => {
-    const response = await fetch(`${PROPOSAL_API}/${proposalId}/vote`, {
+    const response = await sessionFetch(`${PROPOSAL_API}/${proposalId}/vote`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

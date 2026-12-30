@@ -1,7 +1,12 @@
 import { Server } from "socket.io";
-import jwt from "jsonwebtoken";
-import User from "../models/User.js";
 import Message from "../models/Message.js";
+import { CLIENT_ORIGIN, SESSION_COOKIE_NAME } from "../config/session.js";
+import {
+  getActiveSessionExpiry,
+  isSessionActive,
+  readCookie,
+  resolveUserSession
+} from "../services/serverSession.js";
 
 let io;
 
@@ -20,46 +25,74 @@ export const getIO = () => {
 export function initSocket(httpServer) {
   io = new Server(httpServer, {
     cors: {
-      // Matches your Vite dev server. Update this (or read from an
-      // env var) if the frontend runs somewhere else in production.
-      origin: process.env.CLIENT_URL || "http://localhost:5173",
+      // Use the same exact frontend origin as the REST API.
+      origin: CLIENT_ORIGIN,
       credentials: true,
     },
   });
 
-  // Socket-level auth: if the client sends a JWT in the handshake,
-  // verify it the same way authMiddleware.js does for REST and attach
-  // the user to the socket. This is OPTIONAL at the connection level so
-  // other features (e.g. Intercom) that connect without a token still
-  // work — chat-specific events below enforce the requirement themselves.
+  // The HttpOnly session cookie authenticates sockets without exposing the
+  // session credential to client JavaScript.
   io.use(async (socket, next) => {
     try {
-      const token = socket.handshake.auth?.token;
+      const origin = socket.handshake.headers.origin;
+      if (origin && origin !== CLIENT_ORIGIN) {
+        return next(new Error("Request origin is not allowed"));
+      }
+
+      const token = readCookie(
+        socket.handshake.headers.cookie,
+        SESSION_COOKIE_NAME
+      );
       if (!token) {
         return next();
       }
 
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await User.findById(decoded.id).select("-password");
-
-      if (user) {
-        socket.user = user;
+      const resolved = await resolveUserSession(token, { touch: false });
+      if (!resolved) {
+        return next(new Error("Session expired or invalid"));
       }
+      socket.user = resolved.user;
+      socket.data.sessionId = resolved.session._id;
       next();
     } catch (error) {
-      // Invalid token: proceed unauthenticated rather than rejecting the
-      // connection outright, so other features aren't affected.
-      next();
+      next(error);
     }
   });
 
   io.on("connection", (socket) => {
     console.log(`Socket connected: ${socket.user?.username || socket.id}`);
+    if (socket.data.sessionId) {
+      socket.join(`session-${socket.data.sessionId}`);
+      let expiryTimer;
+      const scheduleExpiryCheck = async () => {
+        const expiresAt = await getActiveSessionExpiry(socket.data.sessionId);
+        if (!expiresAt) {
+          socket.disconnect(true);
+          return;
+        }
+        expiryTimer = setTimeout(() => {
+          scheduleExpiryCheck().catch((error) => {
+            console.error("Could not verify socket session expiry:", error);
+            socket.disconnect(true);
+          });
+        }, Math.max(0, expiresAt.getTime() - Date.now()) + 10);
+      };
+      scheduleExpiryCheck().catch((error) => {
+        console.error("Could not schedule socket session expiry:", error);
+        socket.disconnect(true);
+      });
+      socket.on("disconnect", () => clearTimeout(expiryTimer));
+    }
 
     // --- Community Chat ---
     socket.on("sendMessage", async (payload, callback) => {
       try {
-        if (!socket.user) {
+        if (
+          !socket.user ||
+          !await isSessionActive(socket.data.sessionId)
+        ) {
+          socket.disconnect(true);
           if (callback) callback({ ok: false, error: "Not authenticated" });
           return;
         }
@@ -92,9 +125,21 @@ export function initSocket(httpServer) {
     });
 
     // --- Intercom ---
-    socket.on("register", (userId) => {
-      socket.join(`user-${userId}`);
-      console.log(`User ${userId} registered for intercom`);
+    socket.on("register", async (userId) => {
+      try {
+        if (
+          !socket.user ||
+          userId !== socket.user._id.toString() ||
+          !await isSessionActive(socket.data.sessionId)
+        ) {
+          return;
+        }
+        socket.join(`user-${socket.user._id.toString()}`);
+        console.log(`User ${socket.user._id} registered for intercom`);
+      } catch (error) {
+        console.error("Could not validate socket registration:", error);
+        socket.disconnect(true);
+      }
     });
 
     socket.on("disconnect", () => {

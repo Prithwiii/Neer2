@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 const COMPLAINT_API = `${API_URL}/api/complaints`;
 
@@ -20,7 +21,7 @@ function Complaints({ token, role, view = "all" }) {
 
   const loadComplaints = useCallback(async () => {
     try {
-      const response = await fetch(COMPLAINT_API, {
+      const response = await sessionFetch(COMPLAINT_API, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
@@ -32,7 +33,7 @@ function Complaints({ token, role, view = "all" }) {
   }, [token]);
 
   const loadProfile = useCallback(async () => {
-    const response = await fetch(`${API_URL}/api/auth/profile`, {
+    const response = await sessionFetch(`${API_URL}/api/auth/profile`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (response.ok) {
@@ -57,7 +58,7 @@ function Complaints({ token, role, view = "all" }) {
     setError("");
 
     try {
-      const response = await fetch(`${COMPLAINT_API}/${id}/${action}`, {
+      const response = await sessionFetch(`${COMPLAINT_API}/${id}/${action}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -80,7 +81,7 @@ function Complaints({ token, role, view = "all" }) {
     setError("");
 
     try {
-      const response = await fetch(`${COMPLAINT_API}/${id}`, {
+      const response = await sessionFetch(`${COMPLAINT_API}/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -100,7 +101,7 @@ function Complaints({ token, role, view = "all" }) {
     setError("");
 
     try {
-      const response = await fetch(`${COMPLAINT_API}/${id}`, {
+      const response = await sessionFetch(`${COMPLAINT_API}/${id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

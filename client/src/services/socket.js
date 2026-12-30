@@ -3,15 +3,12 @@ import API_URL from "../config/api";
 
 let socket = null;
 
-// Creates (or reuses) a single socket connection authenticated with
-// the current user's JWT. Call disconnectSocket() on logout/unmount.
+// The browser attaches the HttpOnly session cookie to the socket handshake.
 export function getSocket() {
   if (socket) return socket;
 
-  const token = localStorage.getItem("token");
-
   socket = io(API_URL, {
-    auth: { token },
+    withCredentials: true,
     autoConnect: true,
   });
 

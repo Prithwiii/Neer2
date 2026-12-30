@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 const GARAGE_API = `${API_URL}/api/garages`;
 
@@ -11,7 +12,7 @@ function Garages({ token }) {
 
   const loadGarages = useCallback(async () => {
     try {
-      const response = await fetch(`${GARAGE_API}?status=available`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await sessionFetch(`${GARAGE_API}?status=available`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to load garages");
       setGarages(data);

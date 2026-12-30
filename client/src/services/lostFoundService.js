@@ -1,4 +1,5 @@
 import API_URL from "../config/api";
+import { sessionFetch } from "./sessionFetch";
 
 const LOST_FOUND_API = `${API_URL}/api/lost-found`;
 
@@ -26,7 +27,7 @@ export const getLostFoundPosts = async (filters, token) => {
 
     const suffix = query.toString() ? `?${query.toString()}` : "";
 
-    const response = await fetch(`${LOST_FOUND_API}${suffix}`, {
+    const response = await sessionFetch(`${LOST_FOUND_API}${suffix}`, {
         headers: authHeaders(token)
     });
 
@@ -41,7 +42,7 @@ export const getLostFoundPosts = async (filters, token) => {
 
 //GET one post, this is the only response that carries the picture
 export const getLostFoundPost = async (postId, token) => {
-    const response = await fetch(`${LOST_FOUND_API}/${postId}`, {
+    const response = await sessionFetch(`${LOST_FOUND_API}/${postId}`, {
         headers: authHeaders(token)
     });
 
@@ -56,7 +57,7 @@ export const getLostFoundPost = async (postId, token) => {
 
 //POST/report a lost or found item
 export const createLostFoundPost = async (postData, token) => {
-    const response = await fetch(LOST_FOUND_API, {
+    const response = await sessionFetch(LOST_FOUND_API, {
         method: "POST",
         headers: jsonHeaders(token),
         body: JSON.stringify(postData)
@@ -73,7 +74,7 @@ export const createLostFoundPost = async (postData, token) => {
 
 //PUT/edit your own post
 export const updateLostFoundPost = async (postId, postData, token) => {
-    const response = await fetch(`${LOST_FOUND_API}/${postId}`, {
+    const response = await sessionFetch(`${LOST_FOUND_API}/${postId}`, {
         method: "PUT",
         headers: jsonHeaders(token),
         body: JSON.stringify(postData)
@@ -90,7 +91,7 @@ export const updateLostFoundPost = async (postId, postData, token) => {
 
 //PATCH/mark the item as returned
 export const resolveLostFoundPost = async (postId, token) => {
-    const response = await fetch(`${LOST_FOUND_API}/${postId}/resolve`, {
+    const response = await sessionFetch(`${LOST_FOUND_API}/${postId}/resolve`, {
         method: "PATCH",
         headers: authHeaders(token)
     });
@@ -106,7 +107,7 @@ export const resolveLostFoundPost = async (postId, token) => {
 
 //PATCH/put the post back on the board as active
 export const reopenLostFoundPost = async (postId, token) => {
-    const response = await fetch(`${LOST_FOUND_API}/${postId}/reopen`, {
+    const response = await sessionFetch(`${LOST_FOUND_API}/${postId}/reopen`, {
         method: "PATCH",
         headers: authHeaders(token)
     });
@@ -122,7 +123,7 @@ export const reopenLostFoundPost = async (postId, token) => {
 
 //DELETE a post
 export const deleteLostFoundPost = async (postId, token) => {
-    const response = await fetch(`${LOST_FOUND_API}/${postId}`, {
+    const response = await sessionFetch(`${LOST_FOUND_API}/${postId}`, {
         method: "DELETE",
         headers: authHeaders(token)
     });

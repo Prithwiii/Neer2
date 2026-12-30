@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 const GARAGE_API = `${API_URL}/api/garages`;
 const GARAGE_BOOKING_API = `${API_URL}/api/garage-bookings`;
@@ -18,7 +19,7 @@ function GarageBookingPage({ token }) {
   const [message, setMessage] = useState("");
 
   const loadGarage = useCallback(async () => {
-    const response = await fetch(`${GARAGE_API}?status=available`, { headers: { Authorization: `Bearer ${token}` } });
+    const response = await sessionFetch(`${GARAGE_API}?status=available`, { headers: { Authorization: `Bearer ${token}` } });
     const garages = await response.json();
     if (!response.ok) return setMessage(garages.message || "Failed to load garage");
     const selectedGarage = garages.find((item) => item._id === garageId);
@@ -35,7 +36,7 @@ function GarageBookingPage({ token }) {
   const submitBooking = async (event) => {
     event.preventDefault();
     setMessage("");
-    const response = await fetch(GARAGE_BOOKING_API, {
+    const response = await sessionFetch(GARAGE_BOOKING_API, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ garageId, startDate: `${startDate}T${startTime}:00`, endDate: `${endDate}T${endTime}:00`, purpose }),

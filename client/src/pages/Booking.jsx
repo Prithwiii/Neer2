@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import API_URL from "../config/api";
+import { sessionFetch } from "../services/sessionFetch";
 
 // const RESOURCE_API = "http://localhost:5000/api/resources";
 // const BOOKING_API = "http://localhost:5000/api/bookings";
@@ -29,7 +30,7 @@ function Booking({ token, role }) {
   const [deleteResourceId, setDeleteResourceId] = useState(null);
 
   const loadResources = useCallback(async () => {
-    const response = await fetch(RESOURCE_API, {
+    const response = await sessionFetch(RESOURCE_API, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await response.json();
@@ -37,7 +38,7 @@ function Booking({ token, role }) {
   }, [token]);
 
   const loadMyBookings = useCallback(async () => {
-    const response = await fetch(`${BOOKING_API}/mine`, {
+    const response = await sessionFetch(`${BOOKING_API}/mine`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await response.json();
@@ -59,7 +60,7 @@ function Booking({ token, role }) {
       return;
     }
 
-    const response = await fetch(
+    const response = await sessionFetch(
       `${BOOKING_API}?resourceId=${resourceId}&date=${date}`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
@@ -80,7 +81,7 @@ function Booking({ token, role }) {
     event.preventDefault();
     setMessage("");
 
-    const response = await fetch(BOOKING_API, {
+    const response = await sessionFetch(BOOKING_API, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -107,7 +108,7 @@ function Booking({ token, role }) {
   const cancelBooking = async (id) => {
     setMessage("");
 
-    const response = await fetch(`${BOOKING_API}/${id}/cancel`, {
+    const response = await sessionFetch(`${BOOKING_API}/${id}/cancel`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -132,7 +133,7 @@ function Booking({ token, role }) {
       : RESOURCE_API;
     const methodType = editingResourceId ? "PUT" : "POST";
 
-    const response = await fetch(url, {
+    const response = await sessionFetch(url, {
       method: methodType,
       headers: {
         "Content-Type": "application/json",
@@ -178,7 +179,7 @@ function Booking({ token, role }) {
   const deleteResource = async (id) => {
     setMessage("");
 
-    const response = await fetch(`${RESOURCE_API}/${id}`, {
+    const response = await sessionFetch(`${RESOURCE_API}/${id}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });

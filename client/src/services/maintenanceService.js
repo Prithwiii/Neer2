@@ -1,20 +1,9 @@
-import axios from "axios";
 import API_URL from "../config/api";
+import { createSessionAxios } from "./sessionFetch";
 
 const BASE = `${API_URL}/api/maintenance`;
 
-const client = axios.create();
-
-// Attach the JWT as a Bearer token, matching authMiddleware.js's expectation.
-// Adjust the localStorage key/shape below if your login flow stores it differently
-// (e.g. inside a "user" object rather than its own "token" key).
-client.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+const client = createSessionAxios();
 
 export const getMaintenanceItems = async () => {
   const res = await client.get(BASE);
