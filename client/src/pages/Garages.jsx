@@ -6,26 +6,25 @@ import { sessionFetch } from "../services/sessionFetch";
 
 const GARAGE_API = `${API_URL}/api/garages`;
 
-function Garages({ token }) {
+function Garages() {
   const [garages, setGarages] = useState([]);
   const [message, setMessage] = useState("");
 
   const loadGarages = useCallback(async () => {
     try {
-      const response = await sessionFetch(`${GARAGE_API}?status=available`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await sessionFetch(`${GARAGE_API}?status=available`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to load garages");
       setGarages(data);
     } catch (error) {
       setMessage(error.message || "Could not connect to server");
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (!token) return undefined;
     const request = setTimeout(loadGarages, 0);
     return () => clearTimeout(request);
-  }, [token, loadGarages]);
+  }, [loadGarages]);
 
   return (
     <div className="dashboard-page nx garages-page">

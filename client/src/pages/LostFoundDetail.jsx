@@ -18,7 +18,7 @@ import {
     deleteLostFoundPost
 } from "../services/lostFoundService";
 
-function LostFoundDetail({ token, role }) {
+function LostFoundDetail({ role }) {
     const { postId } = useParams();
     const navigate = useNavigate();
 
@@ -35,14 +35,12 @@ function LostFoundDetail({ token, role }) {
     const [confirmDelete, setConfirmDelete] = useState(false);
 
     useEffect(() => {
-        if (!token) return;
-
         const loadPost = async () => {
             try {
                 setLoading(true);
                 setError("");
 
-                const data = await getLostFoundPost(postId, token);
+                const data = await getLostFoundPost(postId);
 
                 setPost(data);
             } catch (err) {
@@ -53,7 +51,7 @@ function LostFoundDetail({ token, role }) {
         };
 
         loadPost();
-    }, [token, postId]);
+    }, [postId]);
 
     const openEdit = () => {
         setForm({
@@ -99,7 +97,7 @@ function LostFoundDetail({ token, role }) {
             setBusy(true);
             setError("");
 
-            const updated = await updateLostFoundPost(postId, form, token);
+            const updated = await updateLostFoundPost(postId, form);
 
             setPost(updated);
             closeEdit();
@@ -116,8 +114,8 @@ function LostFoundDetail({ token, role }) {
             setError("");
 
             const updated = resolve
-                ? await resolveLostFoundPost(postId, token)
-                : await reopenLostFoundPost(postId, token);
+                ? await resolveLostFoundPost(postId)
+                : await reopenLostFoundPost(postId);
 
             setPost(updated);
         } catch (err) {
@@ -132,7 +130,7 @@ function LostFoundDetail({ token, role }) {
             setBusy(true);
             setError("");
 
-            await deleteLostFoundPost(postId, token);
+            await deleteLostFoundPost(postId);
 
             navigate("/lost-found");
         } catch (err) {

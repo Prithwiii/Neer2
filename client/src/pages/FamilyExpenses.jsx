@@ -12,7 +12,7 @@ const emptyForm = {
     description: ""
 };
 
-function FamilyExpenses({ token }) {
+function FamilyExpenses() {
     const [sheets, setSheets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -22,14 +22,12 @@ function FamilyExpenses({ token }) {
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-        if (!token) return;
-
         const loadSheets = async () => {
             try {
                 setLoading(true);
                 setError("");
 
-                const data = await getFamilySheets(token);
+                const data = await getFamilySheets();
 
                 setSheets(data);
             } catch (err) {
@@ -40,7 +38,7 @@ function FamilyExpenses({ token }) {
         };
 
         loadSheets();
-    }, [token]);
+    }, []);
 
     const openForm = () => {
         setForm(emptyForm);
@@ -60,7 +58,7 @@ function FamilyExpenses({ token }) {
             setSaving(true);
             setError("");
 
-            const sheet = await createFamilySheet(form, token);
+            const sheet = await createFamilySheet(form);
 
             setSheets((current) => [sheet, ...current]);
             closeForm();

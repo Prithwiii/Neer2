@@ -4,7 +4,7 @@ import { getSocket } from "../services/socket";
 
 const CAN_SEND = ["committee", "staff"];
 
-function Alerts({ token, role, onLogout }) {
+function Alerts({ role, onLogout }) {
   const [alerts, setAlerts] = useState([]);
   const [form, setForm] = useState({ title: "", message: "", severity: "info" });
   const [submitting, setSubmitting] = useState(false);

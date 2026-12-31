@@ -79,24 +79,20 @@ const emptyStats = {
     proposalsYetToVote: 0
 };
 
-function DashboardHome({ role, token }) {
+function DashboardHome({ role }) {
     const [stats, setStats] = useState(emptyStats);
-    // without a token there is nothing to fetch, so the summary is not loading
-    const [loading, setLoading] = useState(Boolean(token));
+    const [loading, setLoading] = useState(true);
 
     // staff do not get the family expense tracker, matching the sidebar
     const showsFamily = role !== "staff";
     const showsServices = role !== "staff";
 
     useEffect(() => {
-        if (!token) return;
-
         let cancelled = false;
 
         const loadBills = async () => {
             const response = await sessionFetch(
-                `${API_URL}/api/bills?month=${getCurrentMonth()}`,
-                { headers: { Authorization: `Bearer ${token}` } }
+                `${API_URL}/api/bills?month=${getCurrentMonth()}`
             );
 
             if (!response.ok) throw new Error("bills");
@@ -105,9 +101,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadProfile = async () => {
-            const response = await sessionFetch(`${API_URL}/api/auth/profile`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await sessionFetch(`${API_URL}/api/auth/profile`);
 
             if (!response.ok) throw new Error("profile");
 
@@ -115,9 +109,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadGarageBookings = async () => {
-            const response = await sessionFetch(`${API_URL}/api/garage-bookings/mine`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await sessionFetch(`${API_URL}/api/garage-bookings/mine`);
 
             if (!response.ok) throw new Error("garage-bookings");
 
@@ -125,9 +117,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadProposals = async () => {
-            const response = await sessionFetch(`${API_URL}/api/proposals`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await sessionFetch(`${API_URL}/api/proposals`);
 
             if (!response.ok) throw new Error("proposals");
 
@@ -135,9 +125,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadComplaints = async () => {
-            const response = await sessionFetch(`${API_URL}/api/complaints`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await sessionFetch(`${API_URL}/api/complaints`);
 
             if (!response.ok) throw new Error("complaints");
 
@@ -197,7 +185,7 @@ function DashboardHome({ role, token }) {
         return () => {
             cancelled = true;
         };
-    }, [token, showsFamily]);
+    }, [showsFamily]);
 
     return (
         <div className="dashboard-page nx">

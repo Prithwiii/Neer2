@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { createBook } from "../services/bookService";
 
 
-const CreateBook = ({ token }) => {
+const CreateBook = () => {
 
     const navigate = useNavigate();
 
@@ -22,14 +22,7 @@ const CreateBook = ({ token }) => {
         setLoading(true);
 
         try {
-            await createBook(
-                {
-                    title,
-                    author,
-                    description
-                },
-                token
-            );
+            await createBook({ title, author, description });
 
             // Return to the books page after successful creation
             navigate("/books", {

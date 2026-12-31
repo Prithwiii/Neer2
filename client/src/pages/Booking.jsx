@@ -8,7 +8,7 @@ import { sessionFetch } from "../services/sessionFetch";
 const RESOURCE_API = `${API_URL}/api/resources`;
 const BOOKING_API = `${API_URL}/api/bookings`;
 
-function Booking({ token, role }) {
+function Booking({ role }) {
   const hasCommitteePrivileges = role === "committee" || role === "admin";
   const [resources, setResources] = useState([]);
   const [myBookings, setMyBookings] = useState([]);
@@ -30,29 +30,23 @@ function Booking({ token, role }) {
   const [deleteResourceId, setDeleteResourceId] = useState(null);
 
   const loadResources = useCallback(async () => {
-    const response = await sessionFetch(RESOURCE_API, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const response = await sessionFetch(RESOURCE_API);
     const data = await response.json();
     if (response.ok) setResources(data);
-  }, [token]);
+  }, []);
 
   const loadMyBookings = useCallback(async () => {
-    const response = await sessionFetch(`${BOOKING_API}/mine`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const response = await sessionFetch(`${BOOKING_API}/mine`);
     const data = await response.json();
     if (response.ok) setMyBookings(data);
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (!token) return;
-
     (async () => {
       await loadResources();
       await loadMyBookings();
     })();
-  }, [token, loadResources, loadMyBookings]);
+  }, [loadResources, loadMyBookings]);
 
   const loadAvailability = useCallback(async () => {
     if (!resourceId || !date) {
@@ -62,11 +56,10 @@ function Booking({ token, role }) {
 
     const response = await sessionFetch(
       `${BOOKING_API}?resourceId=${resourceId}&date=${date}`,
-      { headers: { Authorization: `Bearer ${token}` } }
     );
     const data = await response.json();
     if (response.ok) setExistingBookings(data);
-  }, [resourceId, date, token]);
+  }, [resourceId, date]);
 
   useEffect(() => {
     (async () => {
@@ -83,10 +76,7 @@ function Booking({ token, role }) {
 
     const response = await sessionFetch(BOOKING_API, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ resourceId, date, startTime, endTime, purpose }),
     });
 
@@ -110,7 +100,6 @@ function Booking({ token, role }) {
 
     const response = await sessionFetch(`${BOOKING_API}/${id}/cancel`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
     });
 
     const data = await response.json();
@@ -135,10 +124,7 @@ function Booking({ token, role }) {
 
     const response = await sessionFetch(url, {
       method: methodType,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: newName,
         category: newCategory,
@@ -181,7 +167,6 @@ function Booking({ token, role }) {
 
     const response = await sessionFetch(`${RESOURCE_API}/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
     });
 
     const data = await response.json();

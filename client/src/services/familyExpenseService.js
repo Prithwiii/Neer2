@@ -3,20 +3,9 @@ import { sessionFetch } from "./sessionFetch";
 
 const FAMILY_API = `${API_URL}/api/family-expenses`;
 
-const authHeaders = (token) => ({
-    Authorization: `Bearer ${token}`
-});
-
-const jsonHeaders = (token) => ({
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`
-});
-
 //GET the sheets the signed in user owns or has access to
-export const getFamilySheets = async (token) => {
-    const response = await sessionFetch(`${FAMILY_API}/sheets`, {
-        headers: authHeaders(token)
-    });
+export const getFamilySheets = async () => {
+    const response = await sessionFetch(`${FAMILY_API}/sheets`);
 
     const data = await response.json();
 
@@ -28,10 +17,10 @@ export const getFamilySheets = async (token) => {
 };
 
 //POST/create a family expense sheet
-export const createFamilySheet = async (sheetData, token) => {
+export const createFamilySheet = async (sheetData) => {
     const response = await sessionFetch(`${FAMILY_API}/sheets`, {
         method: "POST",
-        headers: jsonHeaders(token),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sheetData)
     });
 
@@ -45,10 +34,8 @@ export const createFamilySheet = async (sheetData, token) => {
 };
 
 //GET one family expense sheet
-export const getFamilySheet = async (sheetId, token) => {
-    const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}`, {
-        headers: authHeaders(token)
-    });
+export const getFamilySheet = async (sheetId) => {
+    const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}`);
 
     const data = await response.json();
 
@@ -60,10 +47,10 @@ export const getFamilySheet = async (sheetId, token) => {
 };
 
 //PUT/rename a family expense sheet
-export const updateFamilySheet = async (sheetId, sheetData, token) => {
+export const updateFamilySheet = async (sheetId, sheetData) => {
     const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}`, {
         method: "PUT",
-        headers: jsonHeaders(token),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sheetData)
     });
 
@@ -77,10 +64,9 @@ export const updateFamilySheet = async (sheetId, sheetData, token) => {
 };
 
 //DELETE a family expense sheet and everything on it
-export const deleteFamilySheet = async (sheetId, token) => {
+export const deleteFamilySheet = async (sheetId) => {
     const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}`, {
-        method: "DELETE",
-        headers: authHeaders(token)
+        method: "DELETE"
     });
 
     const data = await response.json();
@@ -93,14 +79,11 @@ export const deleteFamilySheet = async (sheetId, token) => {
 };
 
 //GET the residents the owner can still add to the sheet
-export const getAvailableMembers = async (sheetId, search, token) => {
+export const getAvailableMembers = async (sheetId, search) => {
     const query = search ? `?search=${encodeURIComponent(search)}` : "";
 
     const response = await sessionFetch(
-        `${FAMILY_API}/sheets/${sheetId}/members/available${query}`,
-        {
-            headers: authHeaders(token)
-        }
+        `${FAMILY_API}/sheets/${sheetId}/members/available${query}`
     );
 
     const data = await response.json();
@@ -113,10 +96,10 @@ export const getAvailableMembers = async (sheetId, search, token) => {
 };
 
 //POST/give a resident access to the sheet
-export const addFamilyMember = async (sheetId, userId, token) => {
+export const addFamilyMember = async (sheetId, userId) => {
     const response = await sessionFetch(`${FAMILY_API}/sheets/${sheetId}/members`, {
         method: "POST",
-        headers: jsonHeaders(token),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId })
     });
 
@@ -130,12 +113,11 @@ export const addFamilyMember = async (sheetId, userId, token) => {
 };
 
 //DELETE a member's access to the sheet
-export const removeFamilyMember = async (sheetId, userId, token) => {
+export const removeFamilyMember = async (sheetId, userId) => {
     const response = await sessionFetch(
         `${FAMILY_API}/sheets/${sheetId}/members/${userId}`,
         {
-            method: "DELETE",
-            headers: authHeaders(token)
+            method: "DELETE"
         }
     );
 
@@ -149,14 +131,11 @@ export const removeFamilyMember = async (sheetId, userId, token) => {
 };
 
 //GET the expenses for one month, together with the summary figures
-export const getFamilyExpenses = async (sheetId, month, token) => {
+export const getFamilyExpenses = async (sheetId, month) => {
     const query = month ? `?month=${month}` : "";
 
     const response = await sessionFetch(
-        `${FAMILY_API}/sheets/${sheetId}/expenses${query}`,
-        {
-            headers: authHeaders(token)
-        }
+        `${FAMILY_API}/sheets/${sheetId}/expenses${query}`
     );
 
     const data = await response.json();
@@ -169,12 +148,12 @@ export const getFamilyExpenses = async (sheetId, month, token) => {
 };
 
 //POST/add an expense to the sheet
-export const createFamilyExpense = async (sheetId, expenseData, token) => {
+export const createFamilyExpense = async (sheetId, expenseData) => {
     const response = await sessionFetch(
         `${FAMILY_API}/sheets/${sheetId}/expenses`,
         {
             method: "POST",
-            headers: jsonHeaders(token),
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(expenseData)
         }
     );
@@ -189,10 +168,10 @@ export const createFamilyExpense = async (sheetId, expenseData, token) => {
 };
 
 //PUT/edit an expense
-export const updateFamilyExpense = async (expenseId, expenseData, token) => {
+export const updateFamilyExpense = async (expenseId, expenseData) => {
     const response = await sessionFetch(`${FAMILY_API}/expenses/${expenseId}`, {
         method: "PUT",
-        headers: jsonHeaders(token),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(expenseData)
     });
 
@@ -206,10 +185,9 @@ export const updateFamilyExpense = async (expenseId, expenseData, token) => {
 };
 
 //DELETE an expense
-export const deleteFamilyExpense = async (expenseId, token) => {
+export const deleteFamilyExpense = async (expenseId) => {
     const response = await sessionFetch(`${FAMILY_API}/expenses/${expenseId}`, {
-        method: "DELETE",
-        headers: authHeaders(token)
+        method: "DELETE"
     });
 
     const data = await response.json();

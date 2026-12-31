@@ -12,13 +12,12 @@ export const getFlats = async() => {
     return response.json();
 };
 
-export const updateFlatState = async (id, state, token) => {
+export const updateFlatState = async (id, state) => {
     const response = await sessionFetch(` ${FLAT_API}/${id}/state`,
         {
             method: "PUT",
             headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`
+                "Content-Type": "application/json"
             },
             body: JSON.stringify({state})
         }

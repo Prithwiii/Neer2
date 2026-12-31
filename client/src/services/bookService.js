@@ -26,13 +26,10 @@ export const getBook = async(id) => {
 };
 
 //POST/create a book
-export const createBook = async(bookData, token) => {
+export const createBook = async(bookData) => {
     const response = await sessionFetch(`${API_URL}/api/books`, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(bookData)
     });
 
@@ -43,14 +40,11 @@ export const createBook = async(bookData, token) => {
 };
 
 //POST/borrow a book
-export const borrowBook = async (bookId, token) => {
+export const borrowBook = async (bookId) => {
     const response = await sessionFetch(
         `${API_URL}/api/books/${bookId}/borrow`,
         {
             method: "POST",
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
         });
     const data = await response.json();
 
@@ -62,14 +56,11 @@ export const borrowBook = async (bookId, token) => {
 };
 
 //PUT/return book
-export const returnBook = async (bookId, token) => {
+export const returnBook = async (bookId) => {
     const response = await sessionFetch(
         `${API_URL}/api/books/${bookId}/return`,
         {
             method: "PUT",
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
         });
     const data = await response.json();
 
@@ -81,14 +72,11 @@ export const returnBook = async (bookId, token) => {
 };
 
 //DELETE book
-export const deleteBook = async (bookId, token) => {
+export const deleteBook = async (bookId) => {
     const response = await sessionFetch(
         `${API_URL}/api/books/${bookId}`,
         {
-            method: "DELETE",
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
+            method: "DELETE"
         }
     );
 

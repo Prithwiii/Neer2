@@ -6,7 +6,7 @@ import "./AccountManagement.css";
 
 const ACCOUNT_API = `${API_URL}/api/admin/accounts`;
 
-function AccountManagement({ token }) {
+function AccountManagement() {
   const [accounts, setAccounts] = useState([]);
   const [roleDrafts, setRoleDrafts] = useState({});
   const [loading, setLoading] = useState(true);
@@ -24,9 +24,7 @@ function AccountManagement({ token }) {
 
     const loadAccounts = async () => {
       try {
-        const response = await sessionFetch(ACCOUNT_API, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await sessionFetch(ACCOUNT_API);
         const data = await response.json();
 
         if (!response.ok) {
@@ -50,7 +48,7 @@ function AccountManagement({ token }) {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, []);
 
   const saveRole = async (account) => {
     const role = roleDrafts[account._id];
@@ -61,10 +59,7 @@ function AccountManagement({ token }) {
     try {
       const response = await sessionFetch(`${ACCOUNT_API}/role`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: account.email, role }),
       });
       const data = await response.json();
@@ -98,10 +93,7 @@ function AccountManagement({ token }) {
     try {
       const response = await sessionFetch(`${ACCOUNT_API}/staff`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(staffForm),
       });
       const data = await response.json();

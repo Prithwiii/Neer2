@@ -44,7 +44,7 @@ const emptyExpenseForm = {
     note: ""
 };
 
-function FamilyExpenseSheet({ token }) {
+function FamilyExpenseSheet() {
     const { sheetId } = useParams();
     const navigate = useNavigate();
 
@@ -75,14 +75,12 @@ function FamilyExpenseSheet({ token }) {
     const [confirmSheetDelete, setConfirmSheetDelete] = useState(false);
 
     useEffect(() => {
-        if (!token) return;
-
         const loadSheet = async () => {
             try {
                 setLoading(true);
                 setError("");
 
-                const data = await getFamilySheet(sheetId, token);
+                const data = await getFamilySheet(sheetId);
 
                 setSheet(data);
                 setSettingsForm({
@@ -97,13 +95,13 @@ function FamilyExpenseSheet({ token }) {
         };
 
         loadSheet();
-    }, [token, sheetId]);
+    }, [sheetId]);
 
     const loadExpenses = useCallback(async () => {
         try {
             setLoadingExpenses(true);
 
-            const data = await getFamilyExpenses(sheetId, month, token);
+            const data = await getFamilyExpenses(sheetId, month);
 
             setExpenses(data.expenses);
             setSummary(data.summary);
@@ -112,15 +110,15 @@ function FamilyExpenseSheet({ token }) {
         } finally {
             setLoadingExpenses(false);
         }
-    }, [sheetId, month, token]);
+    }, [sheetId, month]);
 
     useEffect(() => {
-        if (!token || !sheet) return;
+        if (!sheet) return;
 
         (async () => {
             await loadExpenses();
         })();
-    }, [token, sheet, loadExpenses]);
+    }, [sheet, loadExpenses]);
 
     const openAddForm = () => {
         setEditingId(null);
@@ -161,9 +159,9 @@ function FamilyExpenseSheet({ token }) {
             setError("");
 
             if (editingId) {
-                await updateFamilyExpense(editingId, form, token);
+                await updateFamilyExpense(editingId, form);
             } else {
-                await createFamilyExpense(sheetId, form, token);
+                await createFamilyExpense(sheetId, form);
             }
 
             closeForm();
@@ -189,7 +187,7 @@ function FamilyExpenseSheet({ token }) {
             setBusy(true);
             setError("");
 
-            await deleteFamilyExpense(expenseId, token);
+            await deleteFamilyExpense(expenseId);
 
             setDeleteId(null);
             await loadExpenses();
@@ -204,7 +202,7 @@ function FamilyExpenseSheet({ token }) {
         try {
             setError("");
 
-            return await getAvailableMembers(sheetId, search, token);
+            return await getAvailableMembers(sheetId, search);
         } catch (err) {
             setError(err.message);
 
@@ -217,7 +215,7 @@ function FamilyExpenseSheet({ token }) {
             setBusy(true);
             setError("");
 
-            const updated = await addFamilyMember(sheetId, userId, token);
+            const updated = await addFamilyMember(sheetId, userId);
 
             setSheet(updated);
         } catch (err) {
@@ -232,7 +230,7 @@ function FamilyExpenseSheet({ token }) {
             setBusy(true);
             setError("");
 
-            const updated = await removeFamilyMember(sheetId, userId, token);
+            const updated = await removeFamilyMember(sheetId, userId);
 
             setSheet(updated);
         } catch (err) {
@@ -249,7 +247,7 @@ function FamilyExpenseSheet({ token }) {
             setBusy(true);
             setError("");
 
-            const updated = await updateFamilySheet(sheetId, settingsForm, token);
+            const updated = await updateFamilySheet(sheetId, settingsForm);
 
             setSheet(updated);
             setShowSettings(false);
@@ -265,7 +263,7 @@ function FamilyExpenseSheet({ token }) {
             setBusy(true);
             setError("");
 
-            await deleteFamilySheet(sheetId, token);
+            await deleteFamilySheet(sheetId);
 
             navigate("/family-expenses");
         } catch (err) {

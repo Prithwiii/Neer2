@@ -6,25 +6,24 @@ import { sessionFetch } from "../services/sessionFetch";
 
 const GARAGE_BOOKING_API = `${API_URL}/api/garage-bookings`;
 
-function MyGarageBookings({ token }) {
+function MyGarageBookings() {
   const [bookings, setBookings] = useState([]);
   const [message, setMessage] = useState("");
 
   const loadBookings = useCallback(async () => {
-    const response = await sessionFetch(`${GARAGE_BOOKING_API}/mine`, { headers: { Authorization: `Bearer ${token}` } });
+    const response = await sessionFetch(`${GARAGE_BOOKING_API}/mine`);
     const data = await response.json();
     if (response.ok) setBookings(data);
     else setMessage(data.message || "Failed to load bookings");
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (!token) return undefined;
     const request = setTimeout(loadBookings, 0);
     return () => clearTimeout(request);
-  }, [token, loadBookings]);
+  }, [loadBookings]);
 
   const cancelBooking = async (id) => {
-    const response = await sessionFetch(`${GARAGE_BOOKING_API}/${id}/cancel`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+    const response = await sessionFetch(`${GARAGE_BOOKING_API}/${id}/cancel`, { method: "POST" });
     const data = await response.json();
     if (!response.ok) setMessage(data.message || "Could not cancel booking");
     else loadBookings();
