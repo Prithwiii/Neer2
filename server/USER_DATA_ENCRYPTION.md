@@ -17,6 +17,17 @@ This custom cryptography is for coursework only and is not suitable for real
 sensitive data. RSA-OAEP with a 3072-bit key limits each directly encrypted
 field to 318 UTF-8 bytes.
 
+## Reusable digest and MAC utilities
+
+`utils/sha256.js` already exports the project's SHA-256 digest as `sha256`.
+Passwords use bcrypt in `utils/hashPassword.js`; they do not use SHA-256.
+`utils/sha1.js` exports `sha1`, and `utils/hmac.js` exports `hmac(algorithm,
+key, message)`. Both digest functions return a `Buffer`. HMAC uses Node's
+standard crypto implementation and supports algorithms such as `"sha1"` and
+`"sha256"`. Use SHA-256 for new message-integrity checks; choose SHA-1 only
+when required for compatibility with a protocol such as TOTP.
+
+
 ## Fresh setup
 
 The old profile scheme used Node crypto and an AES-wrapped keyring. It is not
