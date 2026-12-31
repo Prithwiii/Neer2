@@ -9,7 +9,7 @@ const KEYRING_ALGORITHM = "RSA-TEXTBOOK-KEYRING-V1";
 const FEATURE_DATA_ALGORITHM = "RSA-TEXTBOOK-BLOCKS-V1";
 const DECIMAL_INTEGER = /^\d+$/;
 
-const readRootKeyring = () => {
+export const readRootKeyring = () => {
     const raw = process.env.RSA_KEYRING_ROOT_KEYS;
     if (!raw) {
         throw new Error(
