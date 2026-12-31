@@ -6,6 +6,16 @@ import Contact, {
     ENCRYPTED_CONTACT_FIELDS,
     contactScope
 } from "../models/Contact.js";
+import Book, {
+    ENCRYPTED_BOOK_FIELDS,
+    ENCRYPTED_LOAN_FIELDS,
+    bookScope
+} from "../models/Book.js";
+import Garage, { ENCRYPTED_GARAGE_FIELDS, garageScope } from "../models/Garage.js";
+import GarageBooking, {
+    ENCRYPTED_BOOKING_FIELDS,
+    bookingScope
+} from "../models/GarageBooking.js";
 import { decryptBundle, encryptFields } from "../services/eciesService.js";
 
 // Add each feature here when it moves to ECC.
@@ -15,13 +25,35 @@ const features = [
         model: Contact,
         scope: contactScope,
         fields: ENCRYPTED_CONTACT_FIELDS
+    },
+    {
+        name: "garages",
+        model: Garage,
+        scope: garageScope,
+        fields: ENCRYPTED_GARAGE_FIELDS
+    },
+    {
+        name: "garage bookings",
+        model: GarageBooking,
+        scope: bookingScope,
+        fields: ENCRYPTED_BOOKING_FIELDS,
+        // bookings without a purpose have nothing to encrypt
+        filter: { purpose: { $nin: ["", null] } }
+    },
+    {
+        name: "books",
+        model: Book,
+        scope: bookScope,
+        fields: ENCRYPTED_BOOK_FIELDS,
+        // only present while the book is borrowed
+        optional: ENCRYPTED_LOAN_FIELDS
     }
 ];
 
 // Converts records that are still plain text, or in the earlier format with one
 // `encryptedData` object, into one encrypted string per field.
-const migrateFeature = async ({ name, model, scope, fields }) => {
-    const notEncryptedPerField = {
+const migrateFeature = async ({ name, model, scope, fields, filter, optional = [] }) => {
+    const notEncryptedPerField = filter ?? {
         $or: [
             { encryptedData: { $exists: true } },
             { [fields[0]]: { $exists: true } }
@@ -39,7 +71,15 @@ const migrateFeature = async ({ name, model, scope, fields }) => {
         const values = isBundle
             ? await decryptBundle(scope(document), document._id, document.encryptedData)
             : Object.fromEntries(
-                  fields.map((field) => [field, String(document[field] ?? "")])
+                  [...fields, ...optional.filter((field) => document[field])].map(
+                      (field) => {
+                          const value = document[field] ?? "";
+                          return [
+                              field,
+                              value instanceof Date ? value.toISOString() : String(value)
+                          ];
+                      }
+                  )
               );
         const result = await model.collection.updateOne(
             { _id: document._id },

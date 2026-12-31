@@ -1,5 +1,6 @@
 import Garage from "../models/Garage.js";
 import GarageBooking from "../models/GarageBooking.js";
+import { decryptBookings, encryptPurpose } from "../services/garageCrypto.js";
 
 const getGarageBookings = async (req, res) => {
   try {
@@ -17,7 +18,7 @@ const getGarageBookings = async (req, res) => {
 
     const bookings = await GarageBooking.find(query).select("startDate endDate bookedBy purpose status");
 
-    res.json(bookings);
+    res.json(await decryptBookings(bookings));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -26,10 +27,10 @@ const getGarageBookings = async (req, res) => {
 const getMyGarageBookings = async (req, res) => {
   try {
     const bookings = await GarageBooking.find({ bookedBy: req.user._id })
-      .populate("garage", "name slotNumber")
+      .populate("garage")
       .sort({ startDate: -1 });
 
-    res.json(bookings);
+    res.json(await decryptBookings(bookings));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -66,17 +67,18 @@ const createGarageBooking = async (req, res) => {
 
     if (overlapping) return res.status(400).json({ message: "This time range is already booked" });
 
-    const booking = await GarageBooking.create({
+    const booking = new GarageBooking({
       garage: garageId,
       bookedBy: req.user._id,
       startDate: start,
       endDate: end,
-      purpose: purpose || "",
     });
+    booking.purpose = await encryptPurpose(booking, purpose);
+    await booking.save();
 
-    await booking.populate("garage", "name slotNumber");
+    await booking.populate("garage");
 
-    res.status(201).json(booking);
+    res.status(201).json((await decryptBookings([booking]))[0]);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -96,7 +98,7 @@ const cancelGarageBooking = async (req, res) => {
     booking.status = "cancelled";
     await booking.save();
 
-    res.json(booking);
+    res.json((await decryptBookings([booking]))[0]);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

@@ -6,11 +6,24 @@ import Contact, {
     ENCRYPTED_CONTACT_FIELDS,
     contactScope
 } from "../models/Contact.js";
+import Book, {
+    ENCRYPTED_BOOK_FIELDS,
+    ENCRYPTED_LOAN_FIELDS,
+    bookScope
+} from "../models/Book.js";
+import Garage, { ENCRYPTED_GARAGE_FIELDS, garageScope } from "../models/Garage.js";
+import GarageBooking, {
+    ENCRYPTED_BOOKING_FIELDS,
+    bookingScope
+} from "../models/GarageBooking.js";
 import { decryptFields, encryptFields } from "../services/eciesService.js";
 
 // Add each feature here when it moves to ECC.
 const features = [
-    ["contacts", Contact, contactScope, ENCRYPTED_CONTACT_FIELDS]
+    ["contacts", Contact, contactScope, ENCRYPTED_CONTACT_FIELDS],
+    ["garages", Garage, garageScope, ENCRYPTED_GARAGE_FIELDS],
+    ["garage bookings", GarageBooking, bookingScope, ENCRYPTED_BOOKING_FIELDS],
+    ["books", Book, bookScope, ENCRYPTED_BOOK_FIELDS, ENCRYPTED_LOAN_FIELDS]
 ];
 
 if (!process.argv.includes("--confirm")) {
@@ -24,11 +37,17 @@ if (!process.argv.includes("--confirm")) {
 } else {
     try {
         await mongoose.connect(process.env.MONGO_URI);
-        for (const [name, model, getScope, fields] of features) {
+        for (const [name, model, getScope, required, optional = []] of features) {
             const documents = model.collection.find({});
             let reencrypted = 0;
 
             for await (const document of documents) {
+                const fields = [
+                    ...required,
+                    ...optional.filter((field) => document[field])
+                ];
+                // an empty booking purpose is not encrypted
+                if (fields.every((field) => !document[field])) continue;
                 const scope = getScope(document);
                 const values = await decryptFields(
                     scope,
