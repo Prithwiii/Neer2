@@ -9,6 +9,8 @@ import FamilySheet from "../models/FamilySheet.js";
 import Maintenance from "../models/Maintenance.js";
 import Proposal from "../models/proposal.js";
 import Complaint from "../models/Complaint.js";
+import Notice from "../models/Notice.js";
+import Alert from "../models/Alert.js";
 
 const features = [
     {
@@ -40,6 +42,16 @@ const features = [
         name: "complaints",
         model: Complaint,
         fields: ["title", "description", "flatNumber"]
+    },
+    {
+        name: "notices",
+        model: Notice,
+        fields: ["title", "description", "category"]
+    },
+    {
+        name: "alerts",
+        model: Alert,
+        fields: ["title", "message", "severity", "type", "source", "externalId"]
     }
 ];
 
