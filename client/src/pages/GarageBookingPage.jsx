@@ -7,7 +7,7 @@ import { sessionFetch } from "../services/sessionFetch";
 const GARAGE_API = `${API_URL}/api/garages`;
 const GARAGE_BOOKING_API = `${API_URL}/api/garage-bookings`;
 
-function GarageBookingPage({ token }) {
+function GarageBookingPage() {
   const { garageId } = useParams();
   const navigate = useNavigate();
   const [garage, setGarage] = useState(null);
@@ -19,26 +19,25 @@ function GarageBookingPage({ token }) {
   const [message, setMessage] = useState("");
 
   const loadGarage = useCallback(async () => {
-    const response = await sessionFetch(`${GARAGE_API}?status=available`, { headers: { Authorization: `Bearer ${token}` } });
+    const response = await sessionFetch(`${GARAGE_API}?status=available`);
     const garages = await response.json();
     if (!response.ok) return setMessage(garages.message || "Failed to load garage");
     const selectedGarage = garages.find((item) => item._id === garageId);
     if (selectedGarage) setGarage(selectedGarage);
     else setMessage("This garage is no longer available.");
-  }, [garageId, token]);
+  }, [garageId]);
 
   useEffect(() => {
-    if (!token) return undefined;
     const request = setTimeout(loadGarage, 0);
     return () => clearTimeout(request);
-  }, [token, loadGarage]);
+  }, [loadGarage]);
 
   const submitBooking = async (event) => {
     event.preventDefault();
     setMessage("");
     const response = await sessionFetch(GARAGE_BOOKING_API, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ garageId, startDate: `${startDate}T${startTime}:00`, endDate: `${endDate}T${endTime}:00`, purpose }),
     });
     const data = await response.json();

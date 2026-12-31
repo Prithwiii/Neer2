@@ -1,13 +1,20 @@
 import mongoose from "mongoose";
 
+// The text fields are stored as ECIES ciphertext strings.
+export const ENCRYPTED_GARAGE_FIELDS = [
+  "name",
+  "slotNumber",
+  "description",
+  "owner", // e.g., unit like '10-A'
+  "contactNo",
+];
+
+export const garageScope = () => "garages";
+
 const garageSchema = new mongoose.Schema(
-  {
-    name: { type: String, required: true, trim: true },
-    slotNumber: { type: String, default: "" },
-    description: { type: String, default: "", trim: true },
-    owner: { type: String, default: "", trim: true }, // e.g., unit like '10-A'
-    contactNo: { type: String, default: "", trim: true }, // e.g., '01383838383'
-  },
+  Object.fromEntries(
+    ENCRYPTED_GARAGE_FIELDS.map((field) => [field, { type: String, required: true }])
+  ),
   { timestamps: true }
 );
 
