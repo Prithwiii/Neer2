@@ -1,132 +1,184 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
-import API_URL from "../config/api";
-import { sessionFetch } from "../services/sessionFetch";
+import {
+  deleteContact,
+  getContacts,
+  saveContact,
+} from "../services/contactService";
 
-const categoryLabels = {
-  emergency: "Emergency Contacts",
-  staff: "Staff Contacts",
-  committee: "Committee Members",
+const categories = {
+  emergency: { label: "Emergency Contacts", kicker: "Urgent support", icon: "!" },
+  staff: { label: "Staff Contacts", kicker: "Building team", icon: "S" },
+  committee: { label: "Committee Members", kicker: "Leadership", icon: "C" },
+  other: { label: "Other Contacts", kicker: "Useful numbers", icon: "O" },
 };
 
-const fallbackContacts = {
-  emergency: [
-    { _id: "emergency-fire", name: "Fire Service", phone: "01700000000", designation: "Fire Response Unit", category: "emergency" },
-    { _id: "emergency-ambulance", name: "Ambulance Service", phone: "01711111111", designation: "Medical Emergency", category: "emergency" },
-    { _id: "emergency-police", name: "Police Station", phone: "01722222222", designation: "Emergency Security", category: "emergency" },
-    { _id: "emergency-hospital", name: "City General Hospital", phone: "01733333333", designation: "Urgent Care", category: "emergency" },
-    { _id: "emergency-security", name: "Building Security Desk", phone: "01844444444", designation: "Entry Control", category: "emergency" },
-  ],
-  staff: [
-    { _id: "staff-rakib", name: "Rakib", phone: "01757348678", designation: "Guard", category: "staff" },
-    { _id: "staff-shahriar", name: "Shahriar", phone: "01734567890", designation: "Electrician", category: "staff" },
-    { _id: "staff-nabil", name: "Nabil", phone: "01811223344", designation: "Plumber", category: "staff" },
-    { _id: "staff-ayesha", name: "Ayesha", phone: "01699887766", designation: "Housekeeping Supervisor", category: "staff" },
-    { _id: "staff-imran", name: "Imran", phone: "01855667788", designation: "Maintenance Engineer", category: "staff" },
-  ],
-  committee: [
-    { _id: "committee-farah", name: "Farah Ahmed", phone: "01766445588", designation: "Chairperson", category: "committee" },
-    { _id: "committee-karim", name: "Karim Hossain", phone: "01799887766", designation: "Finance Member", category: "committee" },
-    { _id: "committee-sabrina", name: "Sabrina Islam", phone: "01822334455", designation: "Security Coordinator", category: "committee" },
-    { _id: "committee-mahmud", name: "Mahmud Hasan", phone: "01677889900", designation: "Maintenance Committee", category: "committee" },
-    { _id: "committee-tanvir", name: "Tanvir Rahman", phone: "01855669922", designation: "Resident Welfare Secretary", category: "committee" },
-  ],
+// Same rules as the server, which is what actually enforces them.
+const managedCategories = {
+  admin: ["emergency", "committee", "other"],
+  committee: ["emergency", "committee", "other"],
+  staff: ["staff"],
 };
 
-function ContactDirectory({ token }) {
-  const { type } = useParams();
-  const fallbackList = useMemo(
-    () => (type ? fallbackContacts[type] || [] : Object.values(fallbackContacts).flat()),
-    [type]
-  );
-  const [liveContacts, setLiveContacts] = useState([]);
-  const [loading, setLoading] = useState(false);
+function ContactForm({ contact, allowed, defaultCategory, onSave, onCancel }) {
+  const [form, setForm] = useState({
+    name: contact?.name || "",
+    phone: contact?.phone || "",
+    designation: contact?.designation || "",
+    category: contact?.category || defaultCategory,
+  });
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!token) {
-      return;
+  const handleChange = ({ target }) =>
+    setForm((previous) => ({ ...previous, [target.name]: target.value }));
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      await onSave(form, contact?._id);
+    } catch (saveError) {
+      setError(saveError.message);
+      setSaving(false);
     }
+  };
 
-    let isMounted = true;
+  return (
+    <form className="contact-card contact-form" onSubmit={handleSubmit}>
+      <h3>{contact ? "Edit contact" : "Add a contact"}</h3>
+      <label>
+        Name
+        <input name="name" value={form.name} onChange={handleChange} maxLength={100} required />
+      </label>
+      <label>
+        Phone
+        <input name="phone" type="tel" value={form.phone} onChange={handleChange} maxLength={21} required />
+      </label>
+      <label>
+        Designation
+        <input name="designation" value={form.designation} onChange={handleChange} maxLength={100} required />
+      </label>
+      <label>
+        Category
+        <select name="category" value={form.category} onChange={handleChange}>
+          {allowed.map((key) => (
+            <option key={key} value={key}>{categories[key].label}</option>
+          ))}
+        </select>
+      </label>
+      {error && <p className="form-message error-message" role="alert">{error}</p>}
+      <div className="contact-actions">
+        <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="primary" disabled={saving}>
+          {saving ? "Saving..." : "Save contact"}
+        </button>
+      </div>
+    </form>
+  );
+}
 
-    const loadContacts = async () => {
+function ContactDirectory({ role }) {
+  const { type } = useParams();
+  const [contacts, setContacts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  // null: closed, "new": adding, otherwise the ID of the contact being edited
+  const [editing, setEditing] = useState(null);
+  const allowed = managedCategories[role] || [];
+  // the category the create form starts on, if this user can add on this page
+  const createCategory = !type ? allowed[0] : allowed.includes(type) ? type : undefined;
+
+  const refresh = useCallback(async () => {
+    setContacts(await getContacts(type));
+  }, [type]);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    const load = async () => {
       setLoading(true);
       setError("");
-
+      setEditing(null);
+      setContacts([]);
       try {
-        const url = type
-          ? `${API_URL}/api/contacts/${type}`
-          : `${API_URL}/api/contacts`;
-
-        const response = await sessionFetch(url, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to load contacts");
-        }
-
-        const data = await response.json();
-        const nextContacts = Array.isArray(data) && data.length > 0 ? data : fallbackList;
-
-        if (isMounted) {
-          setLiveContacts(nextContacts);
-        }
-      } catch {
-        if (isMounted) {
-          setLiveContacts(fallbackList);
-          setError("");
-        }
+        const data = await getContacts(type);
+        if (isCurrent) setContacts(data);
+      } catch (loadError) {
+        if (isCurrent) setError(loadError.message);
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (isCurrent) setLoading(false);
       }
     };
 
-    loadContacts();
-
+    load();
     return () => {
-      isMounted = false;
+      isCurrent = false;
     };
-  }, [fallbackList, token, type]);
+  }, [type]);
 
-  const contacts = token ? (liveContacts.length > 0 ? liveContacts : fallbackList) : fallbackList;
+  const handleSave = async (form, id) => {
+    await saveContact(form, id);
+    setEditing(null);
+    try {
+      await refresh();
+      setError("");
+    } catch {
+      setError("The contact was saved, but the list could not be refreshed.");
+    }
+  };
 
-  const selectedType = type || "";
-  const emergencyCount = contacts.filter((contact) => contact.category === "emergency").length;
-  const staffCount = contacts.filter((contact) => contact.category === "staff").length;
-  const committeeCount = contacts.filter((contact) => contact.category === "committee").length;
+  const handleDelete = async (contact) => {
+    const label = contact.name || "this unreadable contact";
+    if (!window.confirm(`Delete ${label}?`)) return;
+    try {
+      await deleteContact(contact._id);
+      setContacts((previous) => previous.filter(({ _id }) => _id !== contact._id));
+      setError("");
+    } catch (deleteError) {
+      setError(deleteError.message);
+    }
+  };
 
-  if (!selectedType) {
+  const countOf = (...keys) =>
+    contacts.filter(({ category }) => keys.includes(category)).length;
+
+  if (!type) {
     return (
-      <div className="dashboard-page nx contacts-page">
+      <div className="dashboard-page nx"><div className="contacts-page">
         <div className="page-header-row">
           <div>
             <p className="eyebrow">Directory</p>
             <h1>Contact Directory</h1>
             <p className="contacts-intro">Trusted building contacts, organised for quick access when you need them.</p>
           </div>
+          {createCategory && editing !== "new" && (
+            <button type="button" className="primary" onClick={() => setEditing("new")}>Create contact</button>
+          )}
         </div>
 
+        {editing === "new" && (
+          <div className="contact-create-panel">
+            <ContactForm allowed={allowed} defaultCategory={createCategory} onSave={handleSave} onCancel={() => setEditing(null)} />
+          </div>
+        )}
+
+        {error && <p className="form-message error-message" role="alert">{error}</p>}
+
         <div className="feature-stat-grid" aria-label="Directory summary">
-          <div className="feature-stat-card"><span>Total contacts</span><strong>{contacts.length}</strong></div>
-          <div className="feature-stat-card"><span>Emergency</span><strong>{emergencyCount}</strong></div>
-          <div className="feature-stat-card"><span>Building team</span><strong>{staffCount + committeeCount}</strong></div>
+          <div className="feature-stat-card"><span>Total contacts</span><strong>{loading ? "…" : contacts.length}</strong></div>
+          <div className="feature-stat-card"><span>Emergency</span><strong>{loading ? "…" : countOf("emergency")}</strong></div>
+          <div className="feature-stat-card"><span>Building team</span><strong>{loading ? "…" : countOf("staff", "committee")}</strong></div>
         </div>
 
         <div className="contact-directory-grid">
-          {Object.entries(categoryLabels).map(([key, label]) => (
+          {Object.entries(categories).map(([key, { label, kicker, icon }]) => (
             <Link key={key} to={`/contacts/${key}`} className="contact-option-card">
-              <div className={`contact-option-icon contact-option-icon-${key}`} aria-hidden="true">
-                {key === "emergency" ? "!" : key === "staff" ? "S" : "C"}
-              </div>
+              <div className={`contact-option-icon contact-option-icon-${key}`} aria-hidden="true">{icon}</div>
               <div className="contact-option-content">
-                <p className="contact-option-kicker">{key === "emergency" ? "Urgent support" : key === "staff" ? "Building team" : "Leadership"}</p>
+                <p className="contact-option-kicker">{kicker}</p>
                 <h2>{label}</h2>
                 <p>View the available contacts for {label.toLowerCase()}.</p>
               </div>
@@ -134,59 +186,75 @@ function ContactDirectory({ token }) {
             </Link>
           ))}
         </div>
-
-      </div>
+      </div></div>
     );
   }
 
   return (
-    <div className="dashboard-page nx contacts-page">
+    <div className="dashboard-page nx"><div className="contacts-page">
       <div className="page-header-row contact-header-row">
         <div>
           <p className="eyebrow">Directory</p>
-          <h1>{categoryLabels[selectedType] || "Contact List"}</h1>
+          <h1>{categories[type]?.label || "Contact List"}</h1>
         </div>
-        <div className="header-actions">
-          <Link to="/contacts" className="secondary-link">
-            Back to directory
-          </Link>
+        <div className="header-actions contact-actions">
+          {createCategory && editing !== "new" && (
+            <button type="button" className="primary" onClick={() => setEditing("new")}>Create contact</button>
+          )}
+          <Link to="/contacts" className="secondary-link">Back to directory</Link>
         </div>
       </div>
 
-      <div className="feature-stat-grid" aria-label="Contact category summary">
-        <div className="feature-stat-card"><span>Contacts listed</span><strong>{contacts.length}</strong></div>
-        <div className="feature-stat-card"><span>Category</span><strong>{selectedType}</strong></div>
-        <div className="feature-stat-card"><span>Directory status</span><strong>Available</strong></div>
-      </div>
-
+      {error && <p className="form-message error-message" role="alert">{error}</p>}
       {loading && <p>Loading contacts...</p>}
-      {error && <p className="form-message error-message">{error}</p>}
 
-      {!loading && !error && contacts.length === 0 && (
+      {!loading && !error && contacts.length === 0 && editing !== "new" && (
         <div className="feature-empty-state"><span className="feature-empty-icon">◎</span><strong>No contacts available yet</strong><span>There are no contacts listed for this category.</span></div>
       )}
 
       <div className="contact-list">
-        {contacts.map((contact) => (
-          <div key={contact._id} className="contact-card">
-            <div className="contact-card-top">
-              <div className="contact-avatar" aria-hidden="true">
-                {contact.name?.charAt(0)?.toUpperCase() || "?"}
+        {editing === "new" && (
+          <ContactForm allowed={allowed} defaultCategory={createCategory} onSave={handleSave} onCancel={() => setEditing(null)} />
+        )}
+        {contacts.map((contact) =>
+          editing === contact._id ? (
+            <ContactForm key={contact._id} allowed={allowed} contact={contact} onSave={handleSave} onCancel={() => setEditing(null)} />
+          ) : (
+            <div key={contact._id} className="contact-card">
+              <div className="contact-card-top">
+                <div className="contact-avatar" aria-hidden="true">
+                  {contact.name?.charAt(0)?.toUpperCase() || "?"}
+                </div>
+                <span className="contact-badge">{categories[contact.category]?.label || "Contact"}</span>
               </div>
-              <span className="contact-badge">{categoryLabels[contact.category] || "Contact"}</span>
+              {contact.unreadable ? (
+                <div className="contact-card-heading">
+                  <h3>Contact unavailable</h3>
+                  <p>This record could not be verified, so its details are hidden.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="contact-card-heading">
+                    <h3>{contact.name}</h3>
+                    <p>{contact.designation}</p>
+                  </div>
+                  <div className="contact-phone-row">
+                    <span className="contact-detail-label">Phone</span>
+                    <strong>{contact.phone}</strong>
+                  </div>
+                </>
+              )}
+              {contact.canEdit && (
+                <div className="contact-actions contact-card-actions">
+                  <button type="button" className="secondary" onClick={() => setEditing(contact._id)}>Edit</button>
+                  <button type="button" className="secondary" onClick={() => handleDelete(contact)}>Delete</button>
+                </div>
+              )}
             </div>
-            <div className="contact-card-heading">
-              <h3>{contact.name}</h3>
-              <p>{contact.designation}</p>
-            </div>
-            <div className="contact-phone-row">
-              <span className="contact-detail-label">Phone</span>
-              <strong>{contact.phone}</strong>
-            </div>
-          </div>
-        ))}
+          )
+        )}
       </div>
-    </div>
+    </div></div>
   );
 }
 

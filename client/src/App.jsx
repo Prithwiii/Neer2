@@ -440,7 +440,7 @@ function App() {
           <Route
             path="/contacts/:type?"
             element={
-              <ContactDirectory />
+              <ContactDirectory role={role} />
             }
           />
 
