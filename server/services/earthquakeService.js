@@ -1,4 +1,8 @@
 import Alert from "../models/Alert.js";
+import {
+  decryptFeatureData,
+  encryptFeatureData,
+} from "./keyManagement.js";
 
 // Placeholder building location — swap in real coordinates later.
 const BUILDING_LAT = 23.8103;
@@ -38,20 +42,31 @@ async function checkForEarthquakes(io) {
       const usgsId = quake.id;
       const { mag, place, time } = quake.properties;
 
-      const existing = await Alert.findOne({ externalId: usgsId });
-      if (existing) {
-        continue; // already alerted on this event
+      // RSA ciphertext is randomized, so deduplication uses decrypted payloads.
+      const recentAlerts = await Alert.find().sort({ createdAt: -1 }).limit(200);
+      let alreadyAlerted = false;
+      for (const recentAlert of recentAlerts) {
+        const payload = await decryptFeatureData(recentAlert.encryptedData);
+        if (payload.externalId === usgsId) {
+          alreadyAlerted = true;
+          break;
+        }
+      }
+      if (alreadyAlerted) {
+        continue;
       }
 
       const severity = mag >= 6 ? "critical" : "warning";
 
       const alert = await Alert.create({
-        title: `Earthquake detected: M${mag.toFixed(1)}`,
-        message: `A magnitude ${mag.toFixed(1)} earthquake was detected ${place}.`,
-        severity,
-        type: "automated",
-        source: "usgs",
-        externalId: usgsId,
+        encryptedData: await encryptFeatureData({
+          title: `Earthquake detected: M${mag.toFixed(1)}`,
+          message: `A magnitude ${mag.toFixed(1)} earthquake was detected ${place}.`,
+          severity,
+          type: "automated",
+          source: "usgs",
+          externalId: usgsId,
+        }),
         active: true,
       });
 
@@ -59,7 +74,15 @@ async function checkForEarthquakes(io) {
         `New earthquake alert created (USGS id ${usgsId}, M${mag}, ${new Date(time).toISOString()})`
       );
 
-      io.emit("newAlert", alert);
+      const payload = await decryptFeatureData(alert.encryptedData);
+      io.emit("newAlert", {
+        _id: alert._id,
+        ...payload,
+        createdBy: alert.createdBy,
+        active: alert.active,
+        createdAt: alert.createdAt,
+        updatedAt: alert.updatedAt,
+      });
     }
   } catch (err) {
     console.error("Error checking earthquakes:", err);
