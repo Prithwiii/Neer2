@@ -1,13 +1,26 @@
 import Alert from "../models/Alert.js";
+import {
+  decryptFeatureData,
+  encryptFeatureData,
+} from "../services/keyManagement.js";
 
 const CAN_SEND_ROLES = ["committee", "staff"];
+
+const exposeAlert = async (alert) => ({
+  _id: alert._id,
+  ...(await decryptFeatureData(alert.encryptedData)),
+  createdBy: alert.createdBy,
+  active: alert.active,
+  createdAt: alert.createdAt,
+  updatedAt: alert.updatedAt,
+});
 
 // GET /api/alerts
 // Any logged-in user can view alerts.
 export const getAlerts = async (req, res) => {
   try {
     const alerts = await Alert.find().sort({ createdAt: -1 });
-    res.json(alerts);
+    res.json(await Promise.all(alerts.map(exposeAlert)));
   } catch (err) {
     console.error("getAlerts error:", err);
     res.status(500).json({ message: "Failed to fetch alerts." });
@@ -24,26 +37,37 @@ export const createAlert = async (req, res) => {
 
     const { title, message, severity } = req.body;
 
-    if (!title || !message) {
+    if (
+      typeof title !== "string" ||
+      !title.trim() ||
+      typeof message !== "string" ||
+      !message.trim()
+    ) {
       return res.status(400).json({ message: "Title and message are required." });
+    }
+    if (severity && !["info", "warning", "critical"].includes(severity)) {
+      return res.status(400).json({ message: "Alert severity is invalid." });
     }
 
     const alert = await Alert.create({
-      title,
-      message,
-      severity: severity || "info",
-      type: "manual",
-      source: "manual",
+      encryptedData: await encryptFeatureData({
+        title: title.trim(),
+        message: message.trim(),
+        severity: severity || "info",
+        type: "manual",
+        source: "manual",
+        externalId: null,
+      }),
       createdBy: req.user._id,
       active: true,
     });
 
     const io = req.app.get("io");
     if (io) {
-      io.emit("newAlert", alert);
+      io.emit("newAlert", await exposeAlert(alert));
     }
 
-    res.status(201).json(alert);
+    res.status(201).json(await exposeAlert(alert));
   } catch (err) {
     console.error("createAlert error:", err);
     res.status(500).json({ message: "Failed to create alert." });
@@ -71,7 +95,7 @@ export const deactivateAlert = async (req, res) => {
       io.emit("alertDeactivated", alert._id);
     }
 
-    res.json(alert);
+    res.json(await exposeAlert(alert));
   } catch (err) {
     console.error("deactivateAlert error:", err);
     res.status(500).json({ message: "Failed to deactivate alert." });

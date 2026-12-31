@@ -2,24 +2,10 @@ import mongoose from "mongoose";
 
 const noticeSchema = new mongoose.Schema(
     {
-        title: {
-            type: String,
-            required: true,
-            trim: true
+        encryptedData: {
+            type: mongoose.Schema.Types.Mixed,
+            required: true
         },
-
-        description: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        category: {
-            type: String,
-            enum: ["General", "Maintenance", "Emergency", "Event"],
-            default: "General"
-        },
-
         postedBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
