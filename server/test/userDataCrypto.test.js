@@ -36,6 +36,19 @@ test("custom RSA-OAEP encrypts and decrypts user profile fields", () => {
     );
 });
 
+test("custom RSA-OAEP encrypts and decrypts authenticator secrets", () => {
+    const keyring = generateUserDataKeyring({ modulusLength: 1024 });
+    const key = keyring.keys[0];
+    const original = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+    const encrypted = encryptUserFieldWithKey("totpSecret", original, key);
+
+    assert.notEqual(encrypted, original);
+    assert.equal(
+        decryptUserFieldWithKeyring("totpSecret", encrypted, keyring),
+        original
+    );
+});
+
 test("profile fields exceeding the RSA-OAEP size limit are rejected", () => {
     const keyring = generateUserDataKeyring({ modulusLength: 1024 });
     const key = keyring.keys[0];

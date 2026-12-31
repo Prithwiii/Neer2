@@ -3,20 +3,9 @@ import { sessionFetch } from "./sessionFetch";
 
 const LAYOUT_API = `${API_URL}/api/building-layout`;
 
-const authHeaders = (token) => ({
-    Authorization: `Bearer ${token}`
-});
-
-const jsonHeaders = (token) => ({
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`
-});
-
 //GET every location in the building layout
-export const getLocations = async (token) => {
-    const response = await sessionFetch(LAYOUT_API, {
-        headers: authHeaders(token)
-    });
+export const getLocations = async () => {
+    const response = await sessionFetch(LAYOUT_API);
 
     const data = await response.json();
 
@@ -28,10 +17,8 @@ export const getLocations = async (token) => {
 };
 
 //GET the accounts that can be moved into a flat (committee only)
-export const getAllocatableResidents = async (token) => {
-    const response = await sessionFetch(`${LAYOUT_API}/residents`, {
-        headers: authHeaders(token)
-    });
+export const getAllocatableResidents = async () => {
+    const response = await sessionFetch(`${LAYOUT_API}/residents`);
 
     const data = await response.json();
 
@@ -43,10 +30,10 @@ export const getAllocatableResidents = async (token) => {
 };
 
 //POST/create a location
-export const createLocation = async (locationData, token) => {
+export const createLocation = async (locationData) => {
     const response = await sessionFetch(LAYOUT_API, {
         method: "POST",
-        headers: jsonHeaders(token),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(locationData)
     });
 
@@ -60,10 +47,10 @@ export const createLocation = async (locationData, token) => {
 };
 
 //PUT/edit a location
-export const updateLocation = async (locationId, locationData, token) => {
+export const updateLocation = async (locationId, locationData) => {
     const response = await sessionFetch(`${LAYOUT_API}/${locationId}`, {
         method: "PUT",
-        headers: jsonHeaders(token),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(locationData)
     });
 
@@ -77,10 +64,10 @@ export const updateLocation = async (locationId, locationData, token) => {
 };
 
 //PUT/move a marker to a new spot on the floor plan
-export const updateLocationPosition = async (locationId, position, token) => {
+export const updateLocationPosition = async (locationId, position) => {
     const response = await sessionFetch(`${LAYOUT_API}/${locationId}/position`, {
         method: "PUT",
-        headers: jsonHeaders(token),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(position)
     });
 
@@ -94,10 +81,10 @@ export const updateLocationPosition = async (locationId, position, token) => {
 };
 
 //PUT/allocate residents to a flat by updating their flat number
-export const allocateResidents = async (locationId, residents, token) => {
+export const allocateResidents = async (locationId, residents) => {
     const response = await sessionFetch(`${LAYOUT_API}/${locationId}/residents`, {
         method: "PUT",
-        headers: jsonHeaders(token),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ residents })
     });
 
@@ -111,10 +98,9 @@ export const allocateResidents = async (locationId, residents, token) => {
 };
 
 //DELETE a location
-export const deleteLocation = async (locationId, token) => {
+export const deleteLocation = async (locationId) => {
     const response = await sessionFetch(`${LAYOUT_API}/${locationId}`, {
-        method: "DELETE",
-        headers: authHeaders(token)
+        method: "DELETE"
     });
 
     const data = await response.json();

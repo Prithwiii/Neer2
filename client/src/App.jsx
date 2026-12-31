@@ -34,6 +34,7 @@ import Maintenance from "./pages/Maintenance";
 import Chat from "./pages/Chat";
 import Alerts from "./pages/Alerts";
 import AccountManagement from "./pages/AccountManagement";
+import SecuritySettings from "./pages/SecuritySettings";
 import { disconnectSocket } from "./services/socket";
 import API_URL from "./config/api";
 import {
@@ -267,6 +268,7 @@ function App() {
             path="/dashboard"
             element={<DashboardHome role={role} />}
           />
+          <Route path="/security" element={<SecuritySettings />} />
 
           {/* Maintenance */}
           <Route path="/maintenance" element={<Maintenance />} />

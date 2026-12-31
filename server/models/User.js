@@ -5,7 +5,7 @@ import {
     isUserDataCryptoInitialized
 } from "../services/userDataCrypto.js";
 
-const protectedFields = ["username", "email", "flatNumber"];
+const protectedFields = ["username", "email", "flatNumber", "totpSecret"];
 
 export const USER_ROLES = Object.freeze(["staff", "resident", "committee", "admin"]);
 
@@ -47,6 +47,18 @@ const userSchema = new mongoose.Schema(
         intercomAccess: {
             type: Boolean,
             default: false
+        },
+        totpSecret: {
+            type: String,
+            select: false
+        },
+        totpEnabled: {
+            type: Boolean,
+            default: false
+        },
+        lastTotpStep: {
+            type: Number,
+            default: -1
         },
         usernameIndex: {
             type: String,

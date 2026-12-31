@@ -14,7 +14,12 @@ import {
 
 const KEYRING_ID = "user-data-keyring-v1";
 const FIELD_PREFIX = "RSA-OAEP-CUSTOM$1";
-const LOOKUP_FIELDS = new Set(["username", "email", "flatNumber"]);
+const USER_ENCRYPTED_FIELDS = new Set([
+    "username",
+    "email",
+    "flatNumber",
+    "totpSecret"
+]);
 export const RSA_OAEP_MAX_BYTES = 318;
 
 let activeKeyring;
@@ -38,7 +43,7 @@ export const decryptKeyringFromStorage = (wrapped, rootKeyring) =>
     decryptRootWrappedKeyring(wrapped, rootKeyring);
 
 export const encryptUserFieldWithKey = (field, value, key) => {
-    if (!LOOKUP_FIELDS.has(field)) {
+    if (!USER_ENCRYPTED_FIELDS.has(field)) {
         throw new Error(`Unsupported encrypted user field: ${field}`);
     }
     if (value === undefined || value === null) return value;
@@ -56,7 +61,7 @@ export const encryptUserFieldWithKey = (field, value, key) => {
 };
 
 export const decryptUserFieldWithKeyring = (field, value, keyring) => {
-    if (!LOOKUP_FIELDS.has(field)) {
+    if (!USER_ENCRYPTED_FIELDS.has(field)) {
         throw new Error(`Unsupported encrypted user field: ${field}`);
     }
     if (value === undefined || value === null) return value;
@@ -172,7 +177,7 @@ export const decryptUserField = (field, value) => {
 };
 
 export const getStoredEncryptedUserField = async (field, userId) => {
-    if (!LOOKUP_FIELDS.has(field)) {
+    if (!USER_ENCRYPTED_FIELDS.has(field)) {
         throw new Error(`Unsupported encrypted user field: ${field}`);
     }
 

@@ -185,6 +185,11 @@ function Sidebar({ open, role, onClose }) {
             Maintenance
           </Link>
 
+          <Link className={linkClassName("/security")} to="/security" onClick={onClose}>
+            {navIcon("▣")}
+            Account Security
+          </Link>
+
           {role === "admin" && (
             <Link
               className={linkClassName("/admin/accounts")}
