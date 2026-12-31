@@ -1,6 +1,12 @@
-import Contact from "./models/Contact.js";
 import { runSeed } from "./utils/runSeed.js";
+import Contact, {
+  ENCRYPTED_CONTACT_FIELDS,
+  contactScope,
+} from "./models/Contact.js";
+import { decryptRecords, encryptFields } from "./services/eciesService.js";
 
+// Only shared numbers are seeded. Staff and committee contacts are added by
+// those people themselves, so that each one has an owner.
 const defaultContacts = [
   {
     category: "emergency",
@@ -33,77 +39,42 @@ const defaultContacts = [
     designation: "Entry Control",
   },
   {
-    category: "staff",
-    name: "Rakib",
-    phone: "01757348678",
-    designation: "Guard",
-  },
-  {
-    category: "staff",
-    name: "Shahriar",
-    phone: "01734567890",
-    designation: "Electrician",
-  },
-  {
-    category: "staff",
-    name: "Nabil",
-    phone: "01811223344",
-    designation: "Plumber",
-  },
-  {
-    category: "staff",
-    name: "Ayesha",
-    phone: "01699887766",
-    designation: "Housekeeping Supervisor",
-  },
-  {
-    category: "staff",
-    name: "Imran",
-    phone: "01855667788",
-    designation: "Maintenance Engineer",
-  },
-  {
-    category: "committee",
-    name: "Farah Ahmed",
-    phone: "01766445588",
-    designation: "Chairperson",
-  },
-  {
-    category: "committee",
-    name: "Karim Hossain",
-    phone: "01799887766",
-    designation: "Finance Member",
-  },
-  {
-    category: "committee",
-    name: "Sabrina Islam",
-    phone: "01822334455",
-    designation: "Security Coordinator",
-  },
-  {
-    category: "committee",
-    name: "Mahmud Hasan",
-    phone: "01677889900",
-    designation: "Maintenance Committee",
-  },
-  {
-    category: "committee",
-    name: "Tanvir Rahman",
-    phone: "01855669922",
-    designation: "Resident Welfare Secretary",
+    category: "other",
+    name: "Internet Provider",
+    phone: "01900000000",
+    designation: "Broadband Support",
   },
 ];
 
 const seedContacts = async () => {
-  for (const item of defaultContacts) {
-    const exists = await Contact.findOne({ category: item.category, name: item.name });
+  // Names are encrypted, so existing contacts are decrypted before comparing.
+  const documents = await Contact.find().lean();
+  const details = await decryptRecords(
+    documents,
+    contactScope,
+    ENCRYPTED_CONTACT_FIELDS
+  );
+  if (details.includes(null)) {
+    throw new Error(
+      "Some contacts are not encrypted or cannot be verified. Run `npm run ecc:migrate` first."
+    );
+  }
+  const existing = new Set(
+    documents.map(({ category }, index) => `${category} / ${details[index].name}`)
+  );
 
-    if (!exists) {
-      await Contact.create(item);
-      console.log(`Added contact: ${item.category} / ${item.name}`);
-    } else {
-      console.log(`Already exists: ${item.category} / ${item.name}`);
+  for (const { category, ...item } of defaultContacts) {
+    const label = `${category} / ${item.name}`;
+
+    if (existing.has(label)) {
+      console.log(`Already exists: ${label}`);
+      continue;
     }
+
+    const contact = new Contact({ category });
+    contact.set(await encryptFields(contactScope(contact), contact._id, item));
+    await contact.save();
+    console.log(`Added contact: ${label}`);
   }
 };
 

@@ -45,6 +45,18 @@ button.secondary { background:#fff; color:#000; }
 .contact-meta-row { display:flex; justify-content:flex-start; }
 .contact-badge { display:inline-block; padding:4px 10px; border:1px solid #000; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.05em; }
 .form-message.error-message { border-color:#000; background:#f4f4f4; }
+.security-settings-page { max-width:760px; }
+.security-settings-card { display:grid; gap:12px; }
+.security-settings-card h2,
+.security-settings-card p { margin:0; }
+.security-setup ol { padding-left:22px; line-height:1.7; }
+.security-qr { width:fit-content; margin:18px auto; padding:12px; border:1px solid var(--border); background:#fff; }
+.security-manual-secret { display:grid; gap:6px; }
+.security-manual-secret code { overflow-wrap:anywhere; padding:10px; background:var(--code-bg); }
+.security-settings-form { display:grid; gap:8px; max-width:420px; margin-top:14px; }
+.security-settings-form label { font-weight:600; }
+.security-clock-note { margin-top:14px !important; font-size:0.9em; }
+.security-status { font-weight:600; }
 @media (max-width: 700px) {.books-grid {grid-template-columns: 1fr;} .contact-directory-grid, .contact-list {grid-template-columns:1fr;} .page-header-row { flex-direction:column; align-items:flex-start; } }
 .month-nav { display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:16px; }
 .bills-summary { margin-bottom:16px; }

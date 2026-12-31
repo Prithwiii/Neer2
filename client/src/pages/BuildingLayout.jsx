@@ -6,7 +6,7 @@ import FloorPlan from "../components/FloorPlan";
 import { floorLabel, categoryClass } from "../config/buildingLayout";
 import { getLocations } from "../services/buildingLayoutService";
 
-function BuildingLayout({ token, role }) {
+function BuildingLayout({ role }) {
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -15,14 +15,12 @@ function BuildingLayout({ token, role }) {
   const [selectedId, setSelectedId] = useState(null);
 
   useEffect(() => {
-    if (!token) return;
-
     const loadLayout = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const data = await getLocations(token);
+        const data = await getLocations();
 
         setLocations(data);
       } catch (error) {
@@ -33,7 +31,7 @@ function BuildingLayout({ token, role }) {
     };
 
     loadLayout();
-  }, [token]);
+  }, []);
 
   const selectFloor = (nextFloor) => {
     setFloor(nextFloor);

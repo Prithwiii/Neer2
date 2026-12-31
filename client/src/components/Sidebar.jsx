@@ -41,6 +41,11 @@ function Sidebar({ open, role, onClose }) {
             Dashboard
           </Link>
 
+          <Link className={linkClassName("/chat")} to="/chat" onClick={onClose}>
+            {navIcon("✉")}
+            Community Chat
+          </Link>
+
           {role !== "staff" && (
             <Link className={linkClassName("/proposals")} to="/proposals" onClick={onClose}>
               {navIcon("◇")}
@@ -178,6 +183,11 @@ function Sidebar({ open, role, onClose }) {
           <Link className={linkClassName("/maintenance")} to="/maintenance" onClick={onClose}>
             {navIcon("⚙")}
             Maintenance
+          </Link>
+
+          <Link className={linkClassName("/security")} to="/security" onClick={onClose}>
+            {navIcon("▣")}
+            Account Security
           </Link>
 
           {role === "admin" && (

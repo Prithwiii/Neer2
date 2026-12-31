@@ -6,7 +6,7 @@ import { sessionFetch } from "../services/sessionFetch";
 
 const COMPLAINT_API = `${API_URL}/api/complaints`;
 
-function ComplaintSubmit({ token }) {
+function ComplaintSubmit() {
   const navigate = useNavigate();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -18,7 +18,7 @@ function ComplaintSubmit({ token }) {
     setMessage("");
     const response = await sessionFetch(COMPLAINT_API, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title, description, flatNumber }),
     });
     const data = await response.json();

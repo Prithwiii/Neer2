@@ -6,7 +6,7 @@ import { sessionFetch } from "../services/sessionFetch";
 
 const COMPLAINT_API = `${API_URL}/api/complaints`;
 
-function Complaints({ token, role, view = "all" }) {
+function Complaints({ role, view = "all" }) {
   const [complaints, setComplaints] = useState([]);
   const [filter, setFilter] = useState("all");
   const [userFlatNumber, setUserFlatNumber] = useState("");
@@ -21,37 +21,31 @@ function Complaints({ token, role, view = "all" }) {
 
   const loadComplaints = useCallback(async () => {
     try {
-      const response = await sessionFetch(COMPLAINT_API, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await sessionFetch(COMPLAINT_API);
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to load complaints");
       setComplaints(data);
     } catch (requestError) {
       setError(requestError.message || "Could not connect to server");
     }
-  }, [token]);
+  }, []);
 
   const loadProfile = useCallback(async () => {
-    const response = await sessionFetch(`${API_URL}/api/auth/profile`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const response = await sessionFetch(`${API_URL}/api/auth/profile`);
     if (response.ok) {
       const profile = await response.json();
       setUserFlatNumber(profile.flatNumber || "");
       setUserId(profile._id || "");
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (!token) return undefined;
-
     const request = setTimeout(() => {
       loadComplaints();
       loadProfile();
     }, 0);
     return () => clearTimeout(request);
-  }, [token, loadComplaints, loadProfile]);
+  }, [loadComplaints, loadProfile]);
 
   const updateStatus = async (id, action) => {
     setMessage("");
@@ -60,7 +54,6 @@ function Complaints({ token, role, view = "all" }) {
     try {
       const response = await sessionFetch(`${COMPLAINT_API}/${id}/${action}`, {
         method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to update complaint");
@@ -83,7 +76,6 @@ function Complaints({ token, role, view = "all" }) {
     try {
       const response = await sessionFetch(`${COMPLAINT_API}/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to delete complaint");
@@ -103,10 +95,7 @@ function Complaints({ token, role, view = "all" }) {
     try {
       const response = await sessionFetch(`${COMPLAINT_API}/${id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: editTitle,
           description: editDescription,

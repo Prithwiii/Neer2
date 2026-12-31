@@ -41,7 +41,7 @@ const emptyForm = {
   height: 10,
 };
 
-function ManageBuildingLayout({ token, role }) {
+function ManageBuildingLayout({ role }) {
   const [locations, setLocations] = useState([]);
   const [residents, setResidents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,15 +72,15 @@ function ManageBuildingLayout({ token, role }) {
 
   const loadLayout = useCallback(async () => {
     try {
-      const data = await getLocations(token);
+      const data = await getLocations();
       setLocations(data);
     } catch (error) {
       setMessage(error.message);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (!token || (role !== "committee" && role !== "admin")) return;
+    if (role !== "committee" && role !== "admin") return;
 
     (async () => {
       setLoading(true);
@@ -88,7 +88,7 @@ function ManageBuildingLayout({ token, role }) {
       await loadLayout();
 
       try {
-        const data = await getAllocatableResidents(token);
+        const data = await getAllocatableResidents();
         setResidents(data);
       } catch (error) {
         setMessage(error.message);
@@ -96,7 +96,7 @@ function ManageBuildingLayout({ token, role }) {
 
       setLoading(false);
     })();
-  }, [token, role, loadLayout]);
+  }, [role, loadLayout]);
 
   if (role !== "committee" && role !== "admin") {
     return <Navigate to="/building-layout" replace />;
@@ -185,7 +185,7 @@ function ManageBuildingLayout({ token, role }) {
     setSaving(true);
 
     try {
-      const saved = await updateLocationPosition(location._id, position, token);
+      const saved = await updateLocationPosition(location._id, position);
 
       applySaved(saved);
       setPlanMode(null);
@@ -209,15 +209,14 @@ function ManageBuildingLayout({ token, role }) {
     try {
       const saved = await allocateResidents(
         selected._id,
-        [residentToAdd],
-        token
+        [residentToAdd]
       );
 
       applySaved(saved);
       setResidentToAdd("");
       setMessage(`Resident allocated to ${saved.name}`);
 
-      const refreshed = await getAllocatableResidents(token);
+      const refreshed = await getAllocatableResidents();
       setResidents(refreshed);
       await loadLayout();
     } catch (error) {
@@ -247,8 +246,8 @@ function ManageBuildingLayout({ token, role }) {
 
     try {
       const saved = editingId
-        ? await updateLocation(editingId, payload, token)
-        : await createLocation(payload, token);
+        ? await updateLocation(editingId, payload)
+        : await createLocation(payload);
 
       applySaved(saved);
       setMessage(editingId ? `${saved.name} updated` : `${saved.name} added`);
@@ -267,7 +266,7 @@ function ManageBuildingLayout({ token, role }) {
     setSaving(true);
 
     try {
-      await deleteLocation(location._id, token);
+      await deleteLocation(location._id);
 
       setLocations((current) =>
         current.filter((item) => item._id !== location._id)

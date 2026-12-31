@@ -46,6 +46,13 @@ const icons = {
             <path d="M7 8h10M7 12h6" />
         </svg>
     ),
+    chat: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+            <path d="M7 8h10M7 12h6" />
+        </svg>
+    ),
     contacts: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -72,24 +79,20 @@ const emptyStats = {
     proposalsYetToVote: 0
 };
 
-function DashboardHome({ role, token }) {
+function DashboardHome({ role }) {
     const [stats, setStats] = useState(emptyStats);
-    // without a token there is nothing to fetch, so the summary is not loading
-    const [loading, setLoading] = useState(Boolean(token));
+    const [loading, setLoading] = useState(true);
 
     // staff do not get the family expense tracker, matching the sidebar
     const showsFamily = role !== "staff";
     const showsServices = role !== "staff";
 
     useEffect(() => {
-        if (!token) return;
-
         let cancelled = false;
 
         const loadBills = async () => {
             const response = await sessionFetch(
-                `${API_URL}/api/bills?month=${getCurrentMonth()}`,
-                { headers: { Authorization: `Bearer ${token}` } }
+                `${API_URL}/api/bills?month=${getCurrentMonth()}`
             );
 
             if (!response.ok) throw new Error("bills");
@@ -98,9 +101,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadProfile = async () => {
-            const response = await sessionFetch(`${API_URL}/api/auth/profile`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await sessionFetch(`${API_URL}/api/auth/profile`);
 
             if (!response.ok) throw new Error("profile");
 
@@ -108,9 +109,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadGarageBookings = async () => {
-            const response = await sessionFetch(`${API_URL}/api/garage-bookings/mine`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await sessionFetch(`${API_URL}/api/garage-bookings/mine`);
 
             if (!response.ok) throw new Error("garage-bookings");
 
@@ -118,9 +117,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadProposals = async () => {
-            const response = await sessionFetch(`${API_URL}/api/proposals`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await sessionFetch(`${API_URL}/api/proposals`);
 
             if (!response.ok) throw new Error("proposals");
 
@@ -128,9 +125,7 @@ function DashboardHome({ role, token }) {
         };
 
         const loadComplaints = async () => {
-            const response = await sessionFetch(`${API_URL}/api/complaints`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await sessionFetch(`${API_URL}/api/complaints`);
 
             if (!response.ok) throw new Error("complaints");
 
@@ -190,7 +185,7 @@ function DashboardHome({ role, token }) {
         return () => {
             cancelled = true;
         };
-    }, [token, showsFamily]);
+    }, [showsFamily]);
 
     return (
         <div className="dashboard-page nx">
@@ -306,8 +301,28 @@ function DashboardHome({ role, token }) {
                         neighbours have posted to the board.
                     </p>
                 </Link>
+
+                <Link to="/chat" className="dash-quick-card">
+                    <span className="dash-quick-icon">{icons.chat}</span>
+                    <h3>Community Chat</h3>
+                    <p>Connect with residents and keep up with the community conversation.</p>
+                </Link>
+
+                {(role === "committee" || role === "admin") && (
+                    <Link to="/contacts" className="dash-quick-card">
+                        <span className="dash-quick-icon">{icons.contacts}</span>
+                        <h3>Manage Contacts</h3>
+                        <p>Create, update and delete emergency, committee and other contacts.</p>
+                    </Link>
+                )}
             </div> : (
                 <div className="dash-quick-grid staff-quick-grid">
+                    <Link to="/chat" className="dash-quick-card">
+                        <span className="dash-quick-icon">{icons.chat}</span>
+                        <h3>Community Chat</h3>
+                        <p>Connect with residents and keep up with the community conversation.</p>
+                    </Link>
+
                     <Link to="/complaints" className="dash-quick-card">
                         <span className="dash-quick-icon">{icons.complaints}</span>
                         <h3>Complaints</h3>
@@ -316,8 +331,8 @@ function DashboardHome({ role, token }) {
 
                     <Link to="/contacts" className="dash-quick-card">
                         <span className="dash-quick-icon">{icons.contacts}</span>
-                        <h3>Contact Directory</h3>
-                        <p>Find building staff, emergency contacts, and committee members.</p>
+                        <h3>Manage Contacts</h3>
+                        <p>Create, update and delete building staff contacts.</p>
                     </Link>
                 </div>
             )}

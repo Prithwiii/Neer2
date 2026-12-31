@@ -1,34 +1,188 @@
-import Contact from "../models/Contact.js";
+import mongoose from "mongoose";
+
+import Contact, {
+  CONTACT_CATEGORIES,
+  ENCRYPTED_CONTACT_FIELDS,
+  contactScope,
+} from "../models/Contact.js";
+import { decryptRecords, encryptFields } from "../services/eciesService.js";
+
+const MAX_TEXT_LENGTH = 100;
+const PHONE_NUMBER = /^\+?[0-9][0-9 ()-]{1,19}$/;
+
+// Which categories each role may create, update and delete. Residents can only
+// view. The client has the same list in pages/ContactDirectory.jsx.
+const MANAGED_CATEGORIES = {
+  admin: ["emergency", "committee", "other"],
+  committee: ["emergency", "committee", "other"],
+  staff: ["staff"],
+};
+
+const canManage = (user, category) =>
+  Boolean(MANAGED_CATEGORIES[user.role]?.includes(category));
+
+// Committee member and staff contacts belong to whoever added them. Emergency
+// and other numbers are shared, so any committee member may keep them current.
+const PERSONAL_CATEGORIES = ["committee", "staff"];
+
+const canModify = (user, { category, createdBy }) =>
+  canManage(user, category) &&
+  (!PERSONAL_CATEGORIES.includes(category) ||
+    String(createdBy) === String(user._id));
+
+const forbid = (res) =>
+  res
+    .status(403)
+    .json({ message: "You are not allowed to manage contacts in this category" });
+
+const readContacts = async (filter, user) => {
+  const documents = await Contact.find(filter).lean();
+  const details = await decryptRecords(
+    documents,
+    contactScope,
+    ENCRYPTED_CONTACT_FIELDS
+  );
+
+  return documents
+    .map((document, index) => ({
+      _id: document._id,
+      category: document.category,
+      canEdit: canModify(user, document),
+      createdAt: document.createdAt,
+      updatedAt: document.updatedAt,
+      ...(details[index] || { unreadable: true }),
+    }))
+    .sort(
+      (left, right) =>
+        left.category.localeCompare(right.category) ||
+        (left.name || "").localeCompare(right.name || "")
+    );
+};
+
+// Returns { category, details } or { message } when the input is not valid.
+const parseContact = (body = {}) => {
+  const text = (value) => (typeof value === "string" ? value.trim() : "");
+  const category = text(body.category).toLowerCase();
+  const details = {
+    name: text(body.name),
+    phone: text(body.phone),
+    designation: text(body.designation),
+  };
+
+  if (!CONTACT_CATEGORIES.includes(category)) {
+    return { message: "Invalid contact category" };
+  }
+  if (!details.name || !details.phone || !details.designation) {
+    return { message: "Name, phone and designation are required" };
+  }
+  if (
+    details.name.length > MAX_TEXT_LENGTH ||
+    details.designation.length > MAX_TEXT_LENGTH
+  ) {
+    return {
+      message: `Name and designation must be ${MAX_TEXT_LENGTH} characters or fewer`,
+    };
+  }
+  if (!PHONE_NUMBER.test(details.phone)) {
+    return { message: "Enter a valid phone number" };
+  }
+  return { category, details };
+};
+
+const encryptAndSave = async (contact, { category, details }) => {
+  contact.category = category;
+  contact.set(
+    await encryptFields(contactScope(contact), contact._id, details)
+  );
+  await contact.save();
+  return { _id: contact._id, category, ...details };
+};
+
+const findContact = (id) =>
+  mongoose.isValidObjectId(id) ? Contact.findById(id) : null;
+
+const sendError = (res, message, error) => {
+  console.error(`${message}:`, error.message);
+  res.status(500).json({ message });
+};
 
 const getContacts = async (req, res) => {
   try {
-    const contacts = await Contact.find().sort({ category: 1, name: 1 });
-    res.json(contacts);
+    res.json(await readContacts({}, req.user));
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to load contact directory",
-      error: error.message,
-    });
+    sendError(res, "Failed to load contact directory", error);
   }
 };
 
 const getContactsByCategory = async (req, res) => {
   try {
     const category = req.params.category.toLowerCase();
-    const validCategories = ["emergency", "staff", "committee"];
 
-    if (!validCategories.includes(category)) {
+    if (!CONTACT_CATEGORIES.includes(category)) {
       return res.status(400).json({ message: "Invalid contact category" });
     }
 
-    const contacts = await Contact.find({ category }).sort({ name: 1 });
-    res.json(contacts);
+    res.json(await readContacts({ category }, req.user));
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to load contact list",
-      error: error.message,
-    });
+    sendError(res, "Failed to load contact list", error);
   }
 };
 
-export { getContacts, getContactsByCategory };
+const createContact = async (req, res) => {
+  try {
+    const input = parseContact(req.body);
+    if (input.message) return res.status(400).json({ message: input.message });
+    if (!canManage(req.user, input.category)) return forbid(res);
+
+    const contact = new Contact({ createdBy: req.user._id });
+    res.status(201).json(await encryptAndSave(contact, input));
+  } catch (error) {
+    sendError(res, "Failed to add contact", error);
+  }
+};
+
+const updateContact = async (req, res) => {
+  try {
+    const input = parseContact(req.body);
+    if (input.message) return res.status(400).json({ message: input.message });
+
+    const contact = await findContact(req.params.id);
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    // checks both where the contact is now and where it is being moved to
+    if (
+      !canModify(req.user, contact) ||
+      !canModify(req.user, {
+        category: input.category,
+        createdBy: contact.createdBy,
+      })
+    ) {
+      return forbid(res);
+    }
+
+    res.json(await encryptAndSave(contact, input));
+  } catch (error) {
+    sendError(res, "Failed to update contact", error);
+  }
+};
+
+const deleteContact = async (req, res) => {
+  try {
+    const contact = await findContact(req.params.id);
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+
+    if (!canModify(req.user, contact)) return forbid(res);
+
+    await contact.deleteOne();
+    res.json({ message: "Contact deleted" });
+  } catch (error) {
+    sendError(res, "Failed to delete contact", error);
+  }
+};
+
+export {
+  getContacts,
+  getContactsByCategory,
+  createContact,
+  updateContact,
+  deleteContact,
+};

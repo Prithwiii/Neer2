@@ -17,6 +17,41 @@ This custom cryptography is for coursework only and is not suitable for real
 sensitive data. RSA-OAEP with a 3072-bit key limits each directly encrypted
 field to 318 UTF-8 bytes.
 
+## Reusable digest and MAC utilities
+
+`utils/sha256.js` already exports the project's SHA-256 digest as `sha256`.
+Passwords use bcrypt in `utils/hashPassword.js`; they do not use SHA-256.
+`utils/sha1.js` exports `sha1`, and `utils/hmac.js` exports `hmac(algorithm,
+key, message)`. Both digest functions return a `Buffer`. HMAC uses Node's
+standard crypto implementation and supports algorithms such as `"sha1"` and
+`"sha256"`. Use SHA-256 for new message-integrity checks; choose SHA-1 only
+when required for compatibility with a protocol such as TOTP.
+
+## Community chat encryption
+
+Chat message bodies are encrypted at rest with the feature RSA keyring.
+Sender usernames are stored using the same custom RSA-OAEP format as the
+encrypted user profile fields. HMAC-SHA256 authenticates the ciphertext,
+encrypted username, and other sender metadata. The server verifies the HMAC
+before decrypting messages for chat clients. This is not end-to-end encryption:
+the server can decrypt and read messages. The project RSA implementation is
+academic-only and is not suitable for real sensitive messages.
+
+Configure `CHAT_HMAC_KEY` as a stable, base64-encoded 32-byte random secret.
+Generate a value with:
+
+```sh
+node --input-type=module -e "import { randomBytes } from 'node:crypto'; console.log(randomBytes(32).toString('base64'))"
+```
+
+Keep this secret outside source control and use the same value for every server
+instance. If it is lost or changed, stored chat messages will fail integrity
+verification. Before starting the updated server with existing chat history,
+back up MongoDB, ensure the feature RSA keyring and `CHAT_HMAC_KEY` are
+configured, stop the server, and run `npm run chat:encrypt-existing -- --confirm`
+from `server`. This migration encrypts legacy message bodies and sender
+usernames, updates existing message HMACs, and removes legacy plaintext fields.
+
 ## Fresh setup
 
 The old profile scheme used Node crypto and an AES-wrapped keyring. It is not

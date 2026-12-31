@@ -10,7 +10,7 @@ const dashboardOptions = [
   { key: "vote", label: "Vote Proposal" },
 ];
 
-function ProposalDashboard({ token, role }) {
+function ProposalDashboard({ role }) {
   const hasCommitteePrivileges = role === "committee" || role === "admin";
   const [proposals, setProposals] = useState([]);
   const defaultPanel = role === "resident" ? "vote" : "create";
@@ -23,37 +23,28 @@ function ProposalDashboard({ token, role }) {
   const userId = localStorage.getItem("userId");
 
   const loadProposals = useCallback(async () => {
-    const response = await sessionFetch(PROPOSAL_API, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    const response = await sessionFetch(PROPOSAL_API);
     const data = await response.json();
     if (!response.ok) {
       setMessage(JSON.stringify(data, null, 2));
       return;
     }
     setProposals(data);
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (!token) return;
-
     const loadInitialData = async () => {
       await loadProposals();
     };
 
     loadInitialData();
-  }, [token, loadProposals]);
+  }, [loadProposals]);
 
   const createProposal = async (event) => {
     event.preventDefault();
     const response = await sessionFetch(PROPOSAL_API, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title, description, type }),
     });
 
@@ -72,10 +63,7 @@ function ProposalDashboard({ token, role }) {
   const voteProposal = async (proposalId, vote) => {
     const response = await sessionFetch(`${PROPOSAL_API}/${proposalId}/vote`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ vote }),
     });
 

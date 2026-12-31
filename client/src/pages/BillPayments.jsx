@@ -41,7 +41,7 @@ const emptyForm = {
   recurring: false,
 };
 
-function BillPayments({ token, role }) {
+function BillPayments({ role }) {
   const [month, setMonth] = useState(getCurrentMonth());
   const [bills, setBills] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,9 +55,7 @@ function BillPayments({ token, role }) {
 
   const loadBills = useCallback(async () => {
     setLoading(true);
-    const response = await sessionFetch(`${BILL_API}?month=${month}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const response = await sessionFetch(`${BILL_API}?month=${month}`);
     const data = await response.json();
     if (response.ok) {
       setBills(data);
@@ -65,15 +63,13 @@ function BillPayments({ token, role }) {
       setMessage(data.message || "Could not load bills");
     }
     setLoading(false);
-  }, [token, month]);
+  }, [month]);
 
   useEffect(() => {
-    if (!token) return;
-
     (async () => {
       await loadBills();
     })();
-  }, [token, loadBills]);
+  }, [loadBills]);
 
   const openAddForm = () => {
     setEditingId(null);
@@ -111,10 +107,7 @@ function BillPayments({ token, role }) {
 
     const response = await sessionFetch(url, {
       method: methodType,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
 
@@ -135,7 +128,6 @@ function BillPayments({ token, role }) {
 
     const response = await sessionFetch(`${BILL_API}/${bill._id}/${action}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
     });
 
     const data = await response.json();
@@ -153,7 +145,6 @@ function BillPayments({ token, role }) {
 
     const response = await sessionFetch(`${BILL_API}/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
     });
 
     const data = await response.json();

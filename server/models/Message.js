@@ -11,6 +11,7 @@ const messageSchema = new mongoose.Schema(
     username: {
       type: String,
       required: true,
+      match: [/^RSA-OAEP-CUSTOM\$1\$/, "Username must use custom RSA-OAEP encryption"],
     },
     // Denormalized the same way as username, so the frontend can show
     // each sender's role without a separate lookup.
@@ -19,11 +20,14 @@ const messageSchema = new mongoose.Schema(
       enum: ["staff", "resident", "committee"],
       required: true,
     },
-    text: {
+    encryptedText: {
+      type: mongoose.Schema.Types.Mixed,
+      required: true,
+    },
+    integrityTag: {
       type: String,
-      required: [true, "Message text is required"],
-      trim: true,
-      maxlength: 2000,
+      required: true,
+      match: /^[a-f0-9]{64}$/,
     },
   },
   { timestamps: true }

@@ -14,7 +14,12 @@ import {
 
 const KEYRING_ID = "user-data-keyring-v1";
 const FIELD_PREFIX = "RSA-OAEP-CUSTOM$1";
-const LOOKUP_FIELDS = new Set(["username", "email", "flatNumber"]);
+const USER_ENCRYPTED_FIELDS = new Set([
+    "username",
+    "email",
+    "flatNumber",
+    "totpSecret"
+]);
 export const RSA_OAEP_MAX_BYTES = 318;
 
 let activeKeyring;
@@ -38,7 +43,7 @@ export const decryptKeyringFromStorage = (wrapped, rootKeyring) =>
     decryptRootWrappedKeyring(wrapped, rootKeyring);
 
 export const encryptUserFieldWithKey = (field, value, key) => {
-    if (!LOOKUP_FIELDS.has(field)) {
+    if (!USER_ENCRYPTED_FIELDS.has(field)) {
         throw new Error(`Unsupported encrypted user field: ${field}`);
     }
     if (value === undefined || value === null) return value;
@@ -56,7 +61,7 @@ export const encryptUserFieldWithKey = (field, value, key) => {
 };
 
 export const decryptUserFieldWithKeyring = (field, value, keyring) => {
-    if (!LOOKUP_FIELDS.has(field)) {
+    if (!USER_ENCRYPTED_FIELDS.has(field)) {
         throw new Error(`Unsupported encrypted user field: ${field}`);
     }
     if (value === undefined || value === null) return value;
@@ -169,6 +174,27 @@ export const decryptUserField = (field, value) => {
         throw new Error("User-data crypto is not initialized");
     }
     return decryptUserFieldWithKeyring(field, value, activeKeyring);
+};
+
+export const getStoredEncryptedUserField = async (field, userId) => {
+    if (!USER_ENCRYPTED_FIELDS.has(field)) {
+        throw new Error(`Unsupported encrypted user field: ${field}`);
+    }
+
+    const { default: User } = await import("../models/User.js");
+    const user = await User.collection.findOne(
+        { _id: userId },
+        { projection: { [field]: 1 } }
+    );
+    const value = user?.[field];
+    if (
+        typeof value !== "string" ||
+        !value.startsWith(`${FIELD_PREFIX}$`)
+    ) {
+        throw new Error(`Stored ${field} is not valid custom RSA-OAEP ciphertext`);
+    }
+
+    return value;
 };
 
 export const isUserDataCryptoInitialized = () => Boolean(activeKeyring);

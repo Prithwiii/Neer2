@@ -32,7 +32,7 @@ const emptyForm = {
     image: ""
 };
 
-function LostFound({ token }) {
+function LostFound() {
     const [posts, setPosts] = useState([]);
     const [summary, setSummary] = useState({ total: 0, active: 0, returned: 0 });
     const [loading, setLoading] = useState(true);
@@ -52,7 +52,7 @@ function LostFound({ token }) {
             setLoading(true);
             setError("");
 
-            const data = await getLostFoundPosts(filters, token);
+            const data = await getLostFoundPosts(filters);
 
             setPosts(data.posts);
             setSummary(data.summary);
@@ -61,15 +61,13 @@ function LostFound({ token }) {
         } finally {
             setLoading(false);
         }
-    }, [filters, token]);
+    }, [filters]);
 
     useEffect(() => {
-        if (!token) return;
-
         (async () => {
             await loadPosts();
         })();
-    }, [token, loadPosts]);
+    }, [loadPosts]);
 
     const submitSearch = (event) => {
         event.preventDefault();
@@ -123,7 +121,7 @@ function LostFound({ token }) {
             setSaving(true);
             setError("");
 
-            await createLostFoundPost(form, token);
+            await createLostFoundPost(form);
 
             closeForm();
             await loadPosts();
