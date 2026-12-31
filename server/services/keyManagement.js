@@ -159,10 +159,10 @@ export const addKeyVersion = (keyring, pair) => {
     };
 };
 
-export const encryptFeatureData = async (value) => {
-    const keyring = await readKeyring();
-    const activeKey = keyring.keys.find(
-        (key) => key.keyId === keyring.activeKeyId
+export const encryptFeatureData = async (value, keyring) => {
+    const activeKeyring = keyring ?? await readKeyring();
+    const activeKey = activeKeyring.keys.find(
+        (key) => key.keyId === activeKeyring.activeKeyId
     );
     if (!activeKey) throw new Error("Active RSA key is unavailable");
 
@@ -173,7 +173,7 @@ export const encryptFeatureData = async (value) => {
     return { ...ciphertext, algorithm: FEATURE_DATA_ALGORITHM };
 };
 
-export const decryptFeatureData = async (ciphertext) => {
+export const decryptFeatureData = async (ciphertext, keyring) => {
     if (
         !ciphertext ||
         ciphertext.algorithm !== FEATURE_DATA_ALGORITHM ||
@@ -182,8 +182,8 @@ export const decryptFeatureData = async (ciphertext) => {
         throw new Error("Invalid encrypted feature data");
     }
 
-    const keyring = await readKeyring();
-    const key = keyring.keys.find((entry) => entry.keyId === ciphertext.keyId);
+    const activeKeyring = keyring ?? await readKeyring();
+    const key = activeKeyring.keys.find((entry) => entry.keyId === ciphertext.keyId);
     if (!key) {
         throw new Error(`RSA key version ${ciphertext.keyId} is unavailable`);
     }

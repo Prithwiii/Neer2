@@ -27,6 +27,7 @@
     "rsa:import-legacy": "node scripts/importLegacyRsaKeyring.js",
     "rsa:migrate": "node scripts/encryptExistingFeatureData.js --confirm",
     "rsa:reencrypt": "node scripts/reencryptFeatureData.js --confirm",
+    "chat:encrypt-existing": "node scripts/encryptExistingMessages.js",
     "user-data:setup": "node scripts/setupUserDataKeys.js",
     "user-data:reset": "node scripts/resetUserDataCrypto.js",
     "test": "node --test"

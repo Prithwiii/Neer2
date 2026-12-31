@@ -46,6 +46,13 @@ const icons = {
             <path d="M7 8h10M7 12h6" />
         </svg>
     ),
+    chat: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+            <path d="M7 8h10M7 12h6" />
+        </svg>
+    ),
     contacts: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -306,8 +313,20 @@ function DashboardHome({ role, token }) {
                         neighbours have posted to the board.
                     </p>
                 </Link>
+
+                <Link to="/chat" className="dash-quick-card">
+                    <span className="dash-quick-icon">{icons.chat}</span>
+                    <h3>Community Chat</h3>
+                    <p>Connect with residents and keep up with the community conversation.</p>
+                </Link>
             </div> : (
                 <div className="dash-quick-grid staff-quick-grid">
+                    <Link to="/chat" className="dash-quick-card">
+                        <span className="dash-quick-icon">{icons.chat}</span>
+                        <h3>Community Chat</h3>
+                        <p>Connect with residents and keep up with the community conversation.</p>
+                    </Link>
+
                     <Link to="/complaints" className="dash-quick-card">
                         <span className="dash-quick-icon">{icons.complaints}</span>
                         <h3>Complaints</h3>

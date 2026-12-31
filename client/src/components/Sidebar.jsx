@@ -41,6 +41,11 @@ function Sidebar({ open, role, onClose }) {
             Dashboard
           </Link>
 
+          <Link className={linkClassName("/chat")} to="/chat" onClick={onClose}>
+            {navIcon("✉")}
+            Community Chat
+          </Link>
+
           {role !== "staff" && (
             <Link className={linkClassName("/proposals")} to="/proposals" onClick={onClose}>
               {navIcon("◇")}

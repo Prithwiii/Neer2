@@ -7,6 +7,11 @@ import {
   readCookie,
   resolveUserSession
 } from "../services/serverSession.js";
+import {
+  encryptChatMessage,
+  verifyChatIntegrity
+} from "../services/chatCrypto.js";
+import { getStoredEncryptedUserField } from "../services/userDataCrypto.js";
 
 let io;
 
@@ -97,24 +102,43 @@ export function initSocket(httpServer) {
           return;
         }
 
-        const text = (payload?.text || "").trim();
-        if (!text) return;
+        const text = typeof payload?.text === "string" ? payload.text.trim() : "";
+        if (!text || text.length > 2000) {
+          if (callback) {
+            callback({
+              ok: false,
+              error: "Chat messages must contain 1 to 2000 characters"
+            });
+          }
+          return;
+        }
 
-        const message = await Message.create({
+        const authenticatedFields = {
           user: socket.user._id,
-          username: socket.user.username,
-          role: socket.user.role,
-          text,
+          username: await getStoredEncryptedUserField(
+            "username",
+            socket.user._id
+          ),
+          role: socket.user.role
+        };
+        const message = new Message(authenticatedFields);
+        const encryptedMessage = await encryptChatMessage({
+          ...authenticatedFields,
+          _id: message._id,
+          text
         });
+        message.set(encryptedMessage);
+        verifyChatIntegrity(message);
+        await message.save();
 
         // Broadcast to everyone connected, so all clients render from
         // the same source of truth.
         io.emit("newMessage", {
           _id: message._id,
           user: message.user,
-          username: message.username,
+          username: socket.user.username,
           role: message.role,
-          text: message.text,
+          text,
           createdAt: message.createdAt,
         });
 

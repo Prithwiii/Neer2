@@ -171,4 +171,25 @@ export const decryptUserField = (field, value) => {
     return decryptUserFieldWithKeyring(field, value, activeKeyring);
 };
 
+export const getStoredEncryptedUserField = async (field, userId) => {
+    if (!LOOKUP_FIELDS.has(field)) {
+        throw new Error(`Unsupported encrypted user field: ${field}`);
+    }
+
+    const { default: User } = await import("../models/User.js");
+    const user = await User.collection.findOne(
+        { _id: userId },
+        { projection: { [field]: 1 } }
+    );
+    const value = user?.[field];
+    if (
+        typeof value !== "string" ||
+        !value.startsWith(`${FIELD_PREFIX}$`)
+    ) {
+        throw new Error(`Stored ${field} is not valid custom RSA-OAEP ciphertext`);
+    }
+
+    return value;
+};
+
 export const isUserDataCryptoInitialized = () => Boolean(activeKeyring);

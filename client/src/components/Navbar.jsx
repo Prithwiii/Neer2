@@ -7,6 +7,7 @@ function Navbar({ profile, onLogout, onMenuClick }) {
 
   const pageNames = {
     "/dashboard": "Dashboard",
+    "/chat": "Community Chat",
     "/proposals": "Proposals",
     "/bookings": "Bookings",
     "/garages": "Garages",
