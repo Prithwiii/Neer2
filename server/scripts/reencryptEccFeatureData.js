@@ -6,6 +6,11 @@ import Contact, {
     ENCRYPTED_CONTACT_FIELDS,
     contactScope
 } from "../models/Contact.js";
+import Resource, { ENCRYPTED_RESOURCE_FIELDS, resourceScope } from "../models/Resource.js";
+import Booking, {
+    ENCRYPTED_SPACE_BOOKING_FIELDS,
+    spaceBookingScope
+} from "../models/Booking.js";
 import Book, {
     ENCRYPTED_BOOK_FIELDS,
     ENCRYPTED_LOAN_FIELDS,
@@ -23,7 +28,9 @@ const features = [
     ["contacts", Contact, contactScope, ENCRYPTED_CONTACT_FIELDS],
     ["garages", Garage, garageScope, ENCRYPTED_GARAGE_FIELDS],
     ["garage bookings", GarageBooking, bookingScope, ENCRYPTED_BOOKING_FIELDS],
-    ["books", Book, bookScope, ENCRYPTED_BOOK_FIELDS, ENCRYPTED_LOAN_FIELDS]
+    ["books", Book, bookScope, ENCRYPTED_BOOK_FIELDS, ENCRYPTED_LOAN_FIELDS],
+    ["spaces and facilities", Resource, resourceScope, ENCRYPTED_RESOURCE_FIELDS],
+    ["space bookings", Booking, spaceBookingScope, ENCRYPTED_SPACE_BOOKING_FIELDS]
 ];
 
 if (!process.argv.includes("--confirm")) {

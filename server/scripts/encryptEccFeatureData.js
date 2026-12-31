@@ -6,6 +6,11 @@ import Contact, {
     ENCRYPTED_CONTACT_FIELDS,
     contactScope
 } from "../models/Contact.js";
+import Resource, { ENCRYPTED_RESOURCE_FIELDS, resourceScope } from "../models/Resource.js";
+import Booking, {
+    ENCRYPTED_SPACE_BOOKING_FIELDS,
+    spaceBookingScope
+} from "../models/Booking.js";
 import Book, {
     ENCRYPTED_BOOK_FIELDS,
     ENCRYPTED_LOAN_FIELDS,
@@ -47,6 +52,19 @@ const features = [
         fields: ENCRYPTED_BOOK_FIELDS,
         // only present while the book is borrowed
         optional: ENCRYPTED_LOAN_FIELDS
+    },
+    {
+        name: "spaces and facilities",
+        model: Resource,
+        scope: resourceScope,
+        fields: ENCRYPTED_RESOURCE_FIELDS
+    },
+    {
+        name: "space bookings",
+        model: Booking,
+        scope: spaceBookingScope,
+        fields: ENCRYPTED_SPACE_BOOKING_FIELDS,
+        filter: { purpose: { $nin: ["", null] } }
     }
 ];
 
