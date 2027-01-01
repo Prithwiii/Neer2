@@ -308,13 +308,11 @@ function DashboardHome({ role }) {
                     <p>Connect with residents and keep up with the community conversation.</p>
                 </Link>
 
-                {(role === "committee" || role === "admin") && (
-                    <Link to="/contacts" className="dash-quick-card">
-                        <span className="dash-quick-icon">{icons.contacts}</span>
-                        <h3>Manage Contacts</h3>
-                        <p>Create, update and delete emergency, committee and other contacts.</p>
-                    </Link>
-                )}
+                <Link to="/contacts" className="dash-quick-card">
+                    <span className="dash-quick-icon">{icons.contacts}</span>
+                    <h3>Manage Contacts</h3>
+                    <p>View the directory and manage your own contacts.</p>
+                </Link>
             </div> : (
                 <div className="dash-quick-grid staff-quick-grid">
                     <Link to="/chat" className="dash-quick-card">
@@ -332,7 +330,7 @@ function DashboardHome({ role }) {
                     <Link to="/contacts" className="dash-quick-card">
                         <span className="dash-quick-icon">{icons.contacts}</span>
                         <h3>Manage Contacts</h3>
-                        <p>Create, update and delete building staff contacts.</p>
+                        <p>View the directory and manage your own contacts.</p>
                     </Link>
                 </div>
             )}
