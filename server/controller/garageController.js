@@ -1,10 +1,11 @@
 import Garage from "../models/Garage.js";
 import GarageBooking from "../models/GarageBooking.js";
+import { createEncryptedGarage, decryptGarages } from "../services/garageCrypto.js";
 import { hasCommitteePrivileges } from "../middleware/roleMiddleware.js";
 
 const getAvailableGarages = async (req, res) => {
   try {
-    const garages = await Garage.find().sort({ name: 1 });
+    const garages = await decryptGarages(await Garage.find());
 
     const now = new Date();
 
@@ -49,7 +50,7 @@ const createGarage = async (req, res) => {
 
     if (!name) return res.status(400).json({ message: "Name is required" });
 
-    const g = await Garage.create({ name, slotNumber, description, owner });
+    const g = await createEncryptedGarage({ name, slotNumber, description, owner });
 
     res.status(201).json(g);
   } catch (error) {

@@ -1,23 +1,19 @@
 import mongoose from "mongoose";
 
+// These are stored as ECIES ciphertext strings. The loan fields are only set
+// while a book is borrowed.
+export const ENCRYPTED_BOOK_FIELDS = ["title", "author", "description"];
+export const ENCRYPTED_LOAN_FIELDS = ["borrowedAt", "returnDate"];
+
+// populated() gives the stored ID even if the owner's account no longer exists
+export const bookScope = (book) =>
+    `books/${book.populated?.("owner") ?? book.owner?._id ?? book.owner}`;
+
 const bookSchema = new mongoose.Schema(
     {
-        title: {
-            type: String,
-            required: true,
-            trim: true,
-        },
-
-        author: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        description: {
-            type: String,
-            default: ""
-        },
+        title: { type: String, required: true },
+        author: { type: String, required: true },
+        description: { type: String, required: true },
 
         owner: {
             type: mongoose.Schema.Types.ObjectId,
@@ -37,12 +33,12 @@ const bookSchema = new mongoose.Schema(
         },
 
         borrowedAt: {
-            type: Date,
+            type: String,
             default: null
         },
 
         returnDate: {
-            type: Date,
+            type: String,
             default: null
         }
     },

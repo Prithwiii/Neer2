@@ -10,30 +10,32 @@ import { decryptRecords, encryptFields } from "../services/eciesService.js";
 const MAX_TEXT_LENGTH = 100;
 const PHONE_NUMBER = /^\+?[0-9][0-9 ()-]{1,19}$/;
 
-// Which categories each role may create, update and delete. Residents can only
-// view. The client has the same list in pages/ContactDirectory.jsx.
+// Which categories each role may add contacts to. Only admins handle emergency
+// contacts. The client has the same list in pages/ContactDirectory.jsx.
 const MANAGED_CATEGORIES = {
   admin: ["emergency", "committee", "other"],
-  committee: ["emergency", "committee", "other"],
-  staff: ["staff"],
+  committee: ["committee", "other"],
+  staff: ["staff", "other"],
+  resident: ["other"],
 };
 
 const canManage = (user, category) =>
   Boolean(MANAGED_CATEGORIES[user.role]?.includes(category));
 
-// Committee member and staff contacts belong to whoever added them. Emergency
-// and other numbers are shared, so any committee member may keep them current.
-const PERSONAL_CATEGORIES = ["committee", "staff"];
-
-const canModify = (user, { category, createdBy }) =>
-  canManage(user, category) &&
-  (!PERSONAL_CATEGORIES.includes(category) ||
-    String(createdBy) === String(user._id));
+// Any admin may change any emergency contact. Every other contact can only be
+// changed by the account that added it. Contacts with no owner (the built-in
+// ones) are looked after by admins.
+const canModify = (user, { category, createdBy }) => {
+  if (category === "emergency" || !createdBy) return user.role === "admin";
+  return (
+    canManage(user, category) && String(createdBy) === String(user._id)
+  );
+};
 
 const forbid = (res) =>
   res
     .status(403)
-    .json({ message: "You are not allowed to manage contacts in this category" });
+    .json({ message: "You are not allowed to change this contact" });
 
 const readContacts = async (filter, user) => {
   const documents = await Contact.find(filter).lean();

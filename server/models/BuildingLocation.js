@@ -31,13 +31,17 @@ export const LOCATION_CATEGORIES = [
     "Other"
 ];
 
+// Stored as ECIES ciphertext strings.
+export const ENCRYPTED_LOCATION_FIELDS = ["name", "description", "openingHours"];
+
+// These stay readable because the app searches by them. They are covered by the
+// integrity tag, so changing one directly in the database is detected.
+export const locationScope = ({ floor, category, flatNumber }) =>
+    `building-locations/${floor}/${category}/${flatNumber || ""}`;
+
 const buildingLocationSchema = new mongoose.Schema(
     {
-        name: {
-            type: String,
-            required: true,
-            trim: true
-        },
+        name: { type: String, required: true },
 
         // level key: "B1" (basement), "G" (ground), "1".."11", "R" (rooftop)
         floor: {
@@ -52,11 +56,7 @@ const buildingLocationSchema = new mongoose.Schema(
             required: true
         },
 
-        description: {
-            type: String,
-            default: "",
-            trim: true
-        },
+        description: { type: String, required: true },
 
         // centre of the marker on the floor plan, stored as a percentage of the
         // plan's width and height so the position stays the same on any screen
@@ -90,11 +90,7 @@ const buildingLocationSchema = new mongoose.Schema(
         },
 
         // free text, e.g. "6:00 AM - 10:00 PM"
-        openingHours: {
-            type: String,
-            default: "",
-            trim: true
-        },
+        openingHours: { type: String, required: true },
 
         // links a flat to the people living in it through User.flatNumber,
         // e.g. "3-A". Only used when category is "Flat", so the flat's
