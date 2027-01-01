@@ -24,8 +24,14 @@ keyring, then decrypted by the server for authenticated clients. This is not
 end-to-end encryption; the server can read the details. After backing up
 MongoDB and configuring the feature keyring, stop the server and run
 `npm run rsa:migrate` from `server` to encrypt existing plaintext househelp
-postings. This command also migrates legacy plaintext data in other supported
-features.
+postings and guest registrations. This command also migrates legacy plaintext
+data in other supported features.
+
+Guest registration details (resident and guest names, flat number, phone
+number, and visit date) are encrypted at rest with the same feature RSA
+keyring. Passcodes remain bcrypt hashes. Staff validation decrypts candidate
+records on the server to match the submitted resident, flat, phone, and
+passcode; guest details are decrypted for the validation and check-in responses.
 
 ## Reusable digest and MAC utilities
 
