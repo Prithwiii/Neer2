@@ -1,4 +1,3 @@
-// Academic-only textbook RSA; this is intentionally not production security.
 import { randomBytes } from "node:crypto";
 import { sha256 } from "./sha256.js";
 

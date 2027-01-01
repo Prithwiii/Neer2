@@ -13,6 +13,7 @@ import Notice from "../models/Notice.js";
 import Alert from "../models/Alert.js";
 import HousehelpPosting from "../models/HousehelpPosting.js";
 import Guest from "../models/Guest.js";
+import LostFoundPost from "../models/LostFoundPost.js";
 
 const features = [
     {
@@ -64,6 +65,11 @@ const features = [
         name: "guest registrations",
         model: Guest,
         fields: ["residentName", "flatNumber", "visitDate", "guestName", "guestPhone"]
+    },
+    {
+        name: "lost and found posts",
+        model: LostFoundPost,
+        fields: ["type", "itemName", "category", "date", "location", "description", "image"]
     }
 ];
 

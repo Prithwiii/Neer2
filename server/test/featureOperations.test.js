@@ -24,6 +24,7 @@ import Notice from "../models/Notice.js";
 import Alert from "../models/Alert.js";
 import HousehelpPosting from "../models/HousehelpPosting.js";
 import Guest from "../models/Guest.js";
+import LostFoundPost from "../models/LostFoundPost.js";
 import EncryptedKeyring from "../models/EncryptedKeyring.js";
 import User from "../models/User.js";
 
@@ -38,7 +39,8 @@ test("sensitive feature values have no plaintext model paths", () => {
         [Notice, ["title", "description", "category"]],
         [Alert, ["title", "message", "severity", "type", "source", "externalId"]],
         [HousehelpPosting, ["residentName", "flatNumber", "hours", "mobileNumber"]],
-        [Guest, ["residentName", "flatNumber", "visitDate", "guestName", "guestPhone"]]
+        [Guest, ["residentName", "flatNumber", "visitDate", "guestName", "guestPhone"]],
+        [LostFoundPost, ["type", "itemName", "category", "date", "location", "description", "image"]]
     ];
 
     for (const [model, plaintextFields] of models) {

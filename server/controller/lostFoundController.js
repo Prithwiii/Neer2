@@ -6,10 +6,42 @@ import LostFoundPost, {
     POST_STATUSES
 } from "../models/LostFoundPost.js";
 import { hasCommitteePrivileges } from "../middleware/roleMiddleware.js";
+import {
+    decryptFeatureData,
+    encryptFeatureData
+} from "../services/keyManagement.js";
+import { decryptUserField } from "../services/userDataCrypto.js";
 
 // the board only ever shows who posted an item by name and flat, never an
 // email or any other private contact detail
 const POSTER_FIELDS = "username flatNumber";
+
+const exposePost = async (post, { includeImage = true } = {}) => {
+    const data = await decryptFeatureData(post.encryptedData);
+    if (!includeImage) data.image = undefined;
+    const postedBy = post.postedBy && typeof post.postedBy === "object"
+        ? {
+            ...post.postedBy,
+            username: typeof post.postedBy.username === "string" &&
+                post.postedBy.username.startsWith("RSA-OAEP-CUSTOM$1$")
+                ? decryptUserField("username", post.postedBy.username)
+                : post.postedBy.username,
+            flatNumber: typeof post.postedBy.flatNumber === "string" &&
+                post.postedBy.flatNumber.startsWith("RSA-OAEP-CUSTOM$1$")
+                ? decryptUserField("flatNumber", post.postedBy.flatNumber)
+                : post.postedBy.flatNumber
+        }
+        : post.postedBy;
+    return {
+        _id: post._id,
+        ...data,
+        status: post.status,
+        postedBy,
+        resolvedAt: post.resolvedAt,
+        createdAt: post.createdAt,
+        updatedAt: post.updatedAt
+    };
+};
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -132,8 +164,6 @@ export const getLostFoundPosts = async (req, res) => {
             if (!LOST_FOUND_TYPES.includes(type)) {
                 return res.status(400).json({ message: "A valid type is required" });
             }
-
-            filter.type = type;
         }
 
         if (category && category !== "All") {
@@ -142,16 +172,12 @@ export const getLostFoundPosts = async (req, res) => {
                     .status(400)
                     .json({ message: "A valid category is required" });
             }
-
-            filter.category = category;
         }
 
         if (status && status !== "All") {
             if (!POST_STATUSES.includes(status)) {
                 return res.status(400).json({ message: "A valid status is required" });
             }
-
-            filter.status = status;
         }
 
         const search =
@@ -163,34 +189,37 @@ export const getLostFoundPosts = async (req, res) => {
                     .status(400)
                     .json({ message: "Search term must be 60 characters or less" });
             }
-
-            // one term is matched against the fields a resident would look in
-            const pattern = new RegExp(escapeRegex(search), "i");
-
-            filter.$or = [
-                { itemName: pattern },
-                { description: pattern },
-                { location: pattern },
-                { category: pattern }
-            ];
         }
 
-        // the picture is left out here, the board would be very heavy with it
-        const posts = await LostFoundPost.find(filter)
-            .select("-image")
+        const storedPosts = await LostFoundPost.find(filter)
             .populate("postedBy", POSTER_FIELDS)
             .sort({ createdAt: -1 })
             .lean();
+        const posts = await Promise.all(
+            storedPosts.map((post) => exposePost(post, { includeImage: false }))
+        );
+
+        const pattern = search
+            ? new RegExp(escapeRegex(search), "i")
+            : null;
+        const matches = posts.filter((post) => {
+            if (type && type !== "All" && post.type !== type) return false;
+            if (category && category !== "All" && post.category !== category) return false;
+            if (status && status !== "All" && post.status !== status) return false;
+            if (!pattern) return true;
+            return [post.itemName, post.description, post.location, post.category]
+                .some((value) => typeof value === "string" && pattern.test(value));
+        });
 
         // a small count so the board can show what is still open
-        const activeCount = posts.filter((post) => post.status === "Active").length;
+        const activeCount = matches.filter((post) => post.status === "Active").length;
 
         res.status(200).json({
-            posts,
+            posts: matches,
             summary: {
-                total: posts.length,
+                total: matches.length,
                 active: activeCount,
-                returned: posts.length - activeCount
+                returned: matches.length - activeCount
             }
         });
     } catch (error) {
@@ -216,7 +245,7 @@ export const getLostFoundPost = async (req, res) => {
             return res.status(404).json({ message: "Post not found" });
         }
 
-        res.status(200).json(post);
+        res.status(200).json(await exposePost(post));
     } catch (error) {
         console.error("Error fetching a lost and found post:", error);
         res.status(500).json({
@@ -235,13 +264,13 @@ export const createLostFoundPost = async (req, res) => {
         }
 
         const post = await LostFoundPost.create({
-            ...values,
+            encryptedData: await encryptFeatureData(values),
             postedBy: req.user._id
         });
 
         await post.populate("postedBy", POSTER_FIELDS);
 
-        res.status(201).json(post);
+        res.status(201).json(await exposePost(post));
     } catch (error) {
         console.error("Error creating a lost and found post:", error);
         res.status(500).json({
@@ -265,11 +294,11 @@ export const updateLostFoundPost = async (req, res) => {
             return res.status(400).json({ message: error });
         }
 
-        found.post.set(values);
+        found.post.encryptedData = await encryptFeatureData(values);
         await found.post.save();
         await found.post.populate("postedBy", POSTER_FIELDS);
 
-        res.status(200).json(found.post);
+        res.status(200).json(await exposePost(found.post));
     } catch (error) {
         console.error("Error updating a lost and found post:", error);
         res.status(500).json({
@@ -300,7 +329,7 @@ export const setLostFoundStatus = (nextStatus) => async (req, res) => {
         await found.post.save();
         await found.post.populate("postedBy", POSTER_FIELDS);
 
-        res.status(200).json(found.post);
+        res.status(200).json(await exposePost(found.post));
     } catch (error) {
         console.error("Error updating the status of a post:", error);
         res.status(500).json({
