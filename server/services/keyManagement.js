@@ -129,7 +129,7 @@ export const readKeyring = async () => {
     );
 };
 
-export const writeKeyring = async (keyring) => {
+export const writeKeyring = async (keyring) => {    
     const encryptedData = encryptKeyringForStorage(
         keyring,
         readRootKeyring()

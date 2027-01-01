@@ -18,50 +18,9 @@ export const POST_STATUSES = ["Active", "Returned"];
 
 const lostFoundPostSchema = new mongoose.Schema(
     {
-        // "Lost" means the poster lost it, "Found" means the poster found it
-        type: {
-            type: String,
-            enum: LOST_FOUND_TYPES,
+        encryptedData: {
+            type: mongoose.Schema.Types.Mixed,
             required: true
-        },
-
-        itemName: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        category: {
-            type: String,
-            enum: ITEM_CATEGORIES,
-            default: "Other"
-        },
-
-        // stored as "YYYY-MM-DD", same as Bill.dueDate and FamilyExpense.date
-        date: {
-            type: String,
-            required: true
-        },
-
-        location: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        description: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        // optional photo held as a data URI. The project has no file upload or
-        // static hosting, so the picture is shrunk in the browser and stored
-        // with the post. It is left out of the board listing and only sent with
-        // a single post, so the board stays light.
-        image: {
-            type: String,
-            default: ""
         },
 
         status: {

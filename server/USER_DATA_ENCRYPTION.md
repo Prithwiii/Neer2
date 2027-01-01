@@ -33,6 +33,12 @@ keyring. Passcodes remain bcrypt hashes. Staff validation decrypts candidate
 records on the server to match the submitted resident, flat, phone, and
 passcode; guest details are decrypted for the validation and check-in responses.
 
+Lost-and-found post details are also stored as a feature RSA bundle. The
+encrypted fields are the item type, item name, category, date, location,
+description, and optional image. Post status, poster reference, resolution
+date, and timestamps remain separate metadata. Reading or searching a post
+decrypts the RSA bundle on the server.
+
 ## Reusable digest and MAC utilities
 
 `utils/sha256.js` already exports the project's SHA-256 digest as `sha256`.
