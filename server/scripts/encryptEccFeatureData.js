@@ -6,6 +6,10 @@ import Contact, {
     ENCRYPTED_CONTACT_FIELDS,
     contactScope
 } from "../models/Contact.js";
+import BuildingLocation, {
+    ENCRYPTED_LOCATION_FIELDS,
+    locationScope
+} from "../models/BuildingLocation.js";
 import Resource, { ENCRYPTED_RESOURCE_FIELDS, resourceScope } from "../models/Resource.js";
 import Booking, {
     ENCRYPTED_SPACE_BOOKING_FIELDS,
@@ -25,6 +29,12 @@ import { decryptBundle, encryptFields } from "../services/eciesService.js";
 
 // Add each feature here when it moves to ECC.
 const features = [
+    {
+        name: "building locations",
+        model: BuildingLocation,
+        scope: locationScope,
+        fields: ENCRYPTED_LOCATION_FIELDS
+    },
     {
         name: "contacts",
         model: Contact,

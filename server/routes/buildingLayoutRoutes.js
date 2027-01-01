@@ -5,6 +5,11 @@ import BuildingLocation, {
   LOCATION_CATEGORIES,
 } from "../models/BuildingLocation.js";
 import User from "../models/User.js";
+import {
+  decryptLocation,
+  decryptLocations,
+  setLocationText,
+} from "../services/locationCrypto.js";
 import protect from "../middleware/authMiddleware.js";
 import requireRole, { COMMITTEE_ROLES } from "../middleware/roleMiddleware.js";
 
@@ -125,7 +130,7 @@ const withResidents = async (locations) => {
 };
 
 const sendLocation = async (res, location, status = 200) => {
-  const [withPeople] = await withResidents([location.toObject()]);
+  const [withPeople] = await withResidents([await decryptLocation(location)]);
   res.status(status).json(withPeople);
 };
 
@@ -145,9 +150,12 @@ router.get("/", protect, async (req, res) => {
       filter.floor = floor;
     }
 
-    const locations = await BuildingLocation.find(filter)
-      .sort({ floor: 1, category: 1, name: 1 })
-      .lean();
+    const locations = await decryptLocations(await BuildingLocation.find(filter));
+    // sorted here because the database only sees encrypted names
+    locations.sort((a, b) =>
+      a.floor < b.floor ? -1 : a.floor > b.floor ? 1
+        : a.category.localeCompare(b.category) || a.name.localeCompare(b.name)
+    );
 
     res.json(await withResidents(locations));
   } catch (error) {
@@ -182,7 +190,9 @@ router.post("/", committeeOnly, async (req, res) => {
       return res.status(400).json({ message: error });
     }
 
-    const location = await BuildingLocation.create(values);
+    const location = new BuildingLocation(values);
+    await setLocationText(location, values);
+    await location.save();
 
     await sendLocation(res, location, 201);
   } catch (error) {
@@ -203,7 +213,7 @@ router.put("/:id", committeeOnly, async (req, res) => {
 
     const location = await BuildingLocation.findById(req.params.id);
 
-    if (!location) {
+    if (!location || !(await decryptLocation(location))) {
       return res.status(404).json({
         message: "Location not found",
       });
@@ -216,6 +226,7 @@ router.put("/:id", committeeOnly, async (req, res) => {
     }
 
     location.set(values);
+    await setLocationText(location, values);
     await location.save();
 
     await sendLocation(res, location);
@@ -237,7 +248,7 @@ router.put("/:id/position", committeeOnly, async (req, res) => {
 
     const location = await BuildingLocation.findById(req.params.id);
 
-    if (!location) {
+    if (!location || !(await decryptLocation(location))) {
       return res.status(404).json({
         message: "Location not found",
       });
@@ -275,7 +286,7 @@ router.put("/:id/residents", committeeOnly, async (req, res) => {
 
     const location = await BuildingLocation.findById(req.params.id);
 
-    if (!location) {
+    if (!location || !(await decryptLocation(location))) {
       return res.status(404).json({
         message: "Location not found",
       });

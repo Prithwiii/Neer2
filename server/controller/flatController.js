@@ -1,5 +1,6 @@
 import BuildingLocation from "../models/BuildingLocation.js";
 import User from "../models/User.js";
+import { decryptLocation, decryptLocations } from "../services/locationCrypto.js";
 
 const VALID_STATES = ["For Sale", "To-Let", "Occupied"];
 
@@ -16,9 +17,11 @@ const RESIDENT_ROLES = ["resident", "committee"];
 
 export const getFlats = async (req, res) => {
     try {
-        const flats = await BuildingLocation.find({
-            category: "Flat"
-        }).sort({ floor: 1, flatNumber: 1 });
+        const flats = await decryptLocations(
+            await BuildingLocation.find({
+                category: "Flat"
+            }).sort({ floor: 1, flatNumber: 1 })
+        );
 
         const users = await User.find(
             { role: { $in: RESIDENT_ROLES } },
@@ -75,7 +78,9 @@ export const updateFlatState = async (req, res) => {
             category: "Flat"
         });
 
-        if (!flat) {
+        const plain = flat && await decryptLocation(flat);
+
+        if (!plain) {
             return res.status(404).json({
                 message: "Flat not found"
             });
@@ -106,7 +111,7 @@ export const updateFlatState = async (req, res) => {
             message: "Flat state updated successfully",
             flat: {
                 _id: flat._id,
-                name: flat.name,
+                name: plain.name,
                 floor: flat.floor,
                 flatNumber: flat.flatNumber,
                 state: flat.state
