@@ -191,14 +191,24 @@ function Sidebar({ open, role, onClose }) {
           </Link>
 
           {role === "admin" && (
-            <Link
-              className={linkClassName("/admin/accounts")}
-              to="/admin/accounts"
-              onClick={onClose}
-            >
-              {navIcon("♙")}
-              Account Management
-            </Link>
+            <>
+              <Link
+                className={linkClassName("/admin/accounts")}
+                to="/admin/accounts"
+                onClick={onClose}
+              >
+                {navIcon("♙")}
+                Account Management
+              </Link>
+              <Link
+                className={linkClassName("/admin/password-reset-requests")}
+                to="/admin/password-reset-requests"
+                onClick={onClose}
+              >
+                {navIcon("↺")}
+                Password Reset Requests
+              </Link>
+            </>
           )}
 
 

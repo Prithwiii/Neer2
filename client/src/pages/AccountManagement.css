@@ -91,3 +91,17 @@
 .admin-account-table td:last-child {
   min-width: 120px;
 }
+
+.admin-reset-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-reset-actions .admin-reset-reject {
+  border-color: var(--nx-danger);
+  background: var(--nx-danger);
+}
+
+.admin-one-time-code p {
+  margin: 0;
+}

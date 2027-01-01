@@ -22,6 +22,8 @@ function Navbar({ profile, onLogout, onMenuClick }) {
     
     "/building-layout": "Building Layout",
     "/building-layout/manage": "Manage Building Layout",
+    "/admin/accounts": "Account Management",
+    "/admin/password-reset-requests": "Password Reset Requests",
     
     "/family-expenses": "Family Expenses",
     "/lost-found": "Lost & Found",

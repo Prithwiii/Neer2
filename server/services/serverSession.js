@@ -118,8 +118,18 @@ export const getActiveSessionExpiry = async (sessionId) => {
         expiresAt: { $gt: now },
         absoluteExpiresAt: { $gt: now }
     })
-        .select("expiresAt")
+        .select("expiresAt user tokenVersion")
         .lean();
+    if (!session) return null;
+
+    const user = await User.findById(session.user)
+        .select("tokenVersion")
+        .lean();
+    if (!user || !isSessionVersionCurrent(session, user)) {
+        await ServerSession.deleteOne({ _id: session._id });
+        return null;
+    }
+
     return session?.expiresAt || null;
 };
 

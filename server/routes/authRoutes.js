@@ -18,12 +18,18 @@ import {
 } from "../controller/authController.js";
 import protect, { protectWithoutTouch } from "../middleware/authMiddleware.js";
 import { requireAuthChallenge } from "../middleware/authChallengeMiddleware.js";
+import {
+    redeemPasswordResetCode,
+    submitPasswordResetRequest
+} from "../controller/passwordResetController.js";
 
 const router = express.Router();
 
 router.post("/register", registerUser);
 router.post("/activate", activateStaffAccount);
 router.post("/login", loginUser);
+router.post("/password-reset/request", submitPasswordResetRequest);
+router.post("/password-reset/redeem", redeemPasswordResetCode);
 router.post("/login/totp", requireAuthChallenge("login"), verifyLoginTotp);
 router.post("/setup-code", requireAuthChallenge("setup_code"), verifySetupCode);
 router.get("/session", protectWithoutTouch, getCurrentSession);

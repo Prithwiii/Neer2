@@ -55,6 +55,8 @@ button.secondary { background:#fff; color:#000; }
 .auth-recovery-codes code { padding:6px; text-align:center; font-size:1rem; }
 .admin-one-time-code { display:grid; gap:8px; padding:12px; border:1px solid var(--nx-border-strong); border-radius:8px; background:var(--nx-soft); overflow-wrap:anywhere; }
 .admin-one-time-code code { font-size:1rem; font-weight:700; }
+.auth-text-button { padding:4px; border:0; background:transparent; color:var(--nx-brown); font:inherit; font-weight:650; text-align:left; text-decoration:underline; cursor:pointer; }
+.auth-text-button:hover { background:transparent; color:var(--nx-deep); }
 .security-manual-secret { display:grid; gap:6px; }
 .security-manual-secret code { overflow-wrap:anywhere; padding:10px; background:var(--code-bg); }
 .security-settings-form { display:grid; gap:8px; max-width:420px; margin-top:14px; }

@@ -34,6 +34,21 @@ enroll an authenticator before accessing the app. No email service is used.
 After enrollment, each user receives ten single-use recovery codes. Only
 hashes are stored. The codes are shown once and should be saved securely.
 
+## Forgotten password
+
+Residents and committee members can choose **Forgot password?** on the login
+page and submit their username, flat number, and email. The server creates a
+request only when all three match an eligible account; the public response
+does not disclose whether the details matched. An administrator reviews
+requests at **Password Reset Requests**, verifies the requester out of band,
+then approves or rejects the request.
+
+Approval creates a single-use reset code that is shown once to the admin and
+expires after 24 hours. The admin hands it to the user out of band. The user
+redeems it with a new password. Reset codes are stored as hashes, existing
+sessions are invalidated, and the authenticator remains enabled, so the user
+must still complete TOTP (or use a recovery code) at next login.
+
 ## Lost authenticator
 
 After verifying the staff member's identity out of band, an administrator can
