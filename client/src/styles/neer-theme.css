@@ -133,6 +133,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.nx-shell .profile-trigger-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  text-align: left;
+}
+.nx-shell .profile-trigger-meta {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--nx-muted);
+  font-size: 0.72rem;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .nx-shell .profile-menu { position: relative; }
 .nx-shell .profile-trigger {
   display: flex;
@@ -144,6 +159,11 @@
   background: transparent;
   color: var(--nx-deep);
   font-family: inherit;
+}
+.nx-shell .profile-trigger:focus-visible,
+.nx-shell .profile-logout:focus-visible {
+  outline: 2px solid var(--nx-brown);
+  outline-offset: 2px;
 }
 .nx-shell .profile-trigger:hover,
 .nx-shell .profile-trigger[aria-expanded="true"] { border-color: var(--nx-border); background: var(--nx-soft); }
@@ -165,22 +185,61 @@
   top: calc(100% + 10px);
   right: 0;
   z-index: 1001;
-  display: flex;
-  min-width: 190px;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px;
+  display: grid;
+  width: min(330px, calc(100vw - 24px));
+  gap: 14px;
+  padding: 16px;
   border: 1px solid var(--nx-border);
   border-radius: var(--nx-radius);
   background: var(--nx-surface);
   box-shadow: var(--nx-shadow-lift);
   animation: nx-fade-up 0.18s ease both;
 }
-.nx-shell .profile-dropdown-label { margin: 0; color: var(--nx-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; }
-.nx-shell .profile-dropdown strong { color: var(--nx-deep); font-size: 0.92rem; }
-.nx-shell .profile-dropdown > span { color: var(--nx-muted); font-size: 0.82rem; }
+.nx-shell .profile-dropdown-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--nx-border);
+}
+.nx-shell .profile-dropdown-avatar { width: 42px; height: 42px; flex: 0 0 auto; }
+.nx-shell .profile-dropdown-identity { display: grid; min-width: 0; gap: 5px; }
+.nx-shell .profile-dropdown-identity strong {
+  overflow: hidden;
+  color: var(--nx-deep);
+  font-size: 0.96rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nx-shell .profile-role-badge {
+  width: fit-content;
+  padding: 3px 8px;
+  border: 1px solid var(--nx-border);
+  border-radius: 999px;
+  background: var(--nx-soft);
+  color: var(--nx-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.nx-shell .profile-details { display: grid; gap: 11px; margin: 0; }
+.nx-shell .profile-details > div { display: grid; gap: 3px; min-width: 0; }
+.nx-shell .profile-details dt {
+  color: var(--nx-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nx-shell .profile-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--nx-deep);
+  font-size: 0.84rem;
+}
+.nx-shell .profile-details .profile-security-active { color: var(--nx-ok); font-weight: 650; }
 .nx-shell .profile-logout {
-  margin-top: 8px;
   padding: 8px 10px;
   border: 1px solid var(--nx-border-strong);
   border-radius: var(--nx-radius-sm);
@@ -331,8 +390,9 @@
   .nx-shell .app-content { min-height: calc(100vh - 64px); padding: 20px 14px 36px; }
   .nx-shell .navbar-page { display: none; }
   .nx-shell .navbar-right { gap: 8px; }
-  .nx-shell .navbar-username { max-width: 130px; }
-  .nx-shell .profile-trigger { padding-right: 4px; }
+  .nx-shell .navbar-username { max-width: 120px; }
+  .nx-shell .profile-trigger-meta { max-width: 120px; }
+  .nx-shell .profile-trigger { gap: 7px; padding-right: 4px; }
   .nx-shell .profile-chevron { display: none; }
   .nx-shell .profile-dropdown { right: -4px; }
 }
