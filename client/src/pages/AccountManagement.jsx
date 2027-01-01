@@ -13,10 +13,10 @@ function AccountManagement() {
   const [savingEmail, setSavingEmail] = useState("");
   const [creatingStaff, setCreatingStaff] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [oneTimeCode, setOneTimeCode] = useState("");
   const [staffForm, setStaffForm] = useState({
     username: "",
     email: "",
-    password: "",
   });
 
   useEffect(() => {
@@ -109,12 +109,43 @@ function AccountManagement() {
         ...current,
         [data.user._id]: data.user.role,
       }));
-      setStaffForm({ username: "", email: "", password: "" });
+      setStaffForm({ username: "", email: "" });
+      setOneTimeCode(data.activationCode);
       setFeedback(data.message);
     } catch (error) {
       setFeedback(error.message || "Failed to create staff account");
     } finally {
       setCreatingStaff(false);
+    }
+  };
+
+  const resetStaffTwoFactor = async (account) => {
+    if (!window.confirm(
+      `Reset 2FA for ${account.email}? This will sign them out and require new enrollment. Verify their identity before continuing.`
+    )) {
+      return;
+    }
+    setSavingEmail(account.email);
+    setFeedback("");
+    setOneTimeCode("");
+    try {
+      const response = await sessionFetch(
+        `${ACCOUNT_API}/${account._id}/reset-2fa`,
+        { method: "POST" }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to reset staff 2FA");
+      }
+      setAccounts((current) =>
+        current.map((item) => item._id === data.user._id ? data.user : item)
+      );
+      setOneTimeCode(data.setupCode);
+      setFeedback(data.message);
+    } catch (error) {
+      setFeedback(error.message || "Failed to reset staff 2FA");
+    } finally {
+      setSavingEmail("");
     }
   };
 
@@ -132,7 +163,7 @@ function AccountManagement() {
 
       <section className="panel-card admin-account-card">
         <h2>Create a staff account</h2>
-        <p>Staff accounts are created here and are not reassigned through role changes.</p>
+        <p>Staff must activate the account, choose a password, and enroll 2FA before signing in.</p>
         <form className="admin-staff-form" onSubmit={createStaff}>
           <label>
             Username
@@ -153,21 +184,17 @@ function AccountManagement() {
               required
             />
           </label>
-          <label>
-            Initial password
-            <input
-              type="password"
-              value={staffForm.password}
-              onChange={(event) => setStaffForm({ ...staffForm, password: event.target.value })}
-              autoComplete="new-password"
-              required
-            />
-          </label>
           <button type="submit" disabled={creatingStaff}>
             {creatingStaff ? "Creating..." : "Create staff account"}
           </button>
         </form>
-        <p className="admin-account-note">Share the initial password securely outside the app.</p>
+        {oneTimeCode && (
+          <div className="admin-one-time-code" role="status">
+            <strong>Show this one-time code to the staff member now.</strong>
+            <code>{oneTimeCode}</code>
+            <button type="button" onClick={() => setOneTimeCode("")}>Dismiss code</button>
+          </div>
+        )}
       </section>
 
       <section className="panel-card admin-account-card">
@@ -185,6 +212,7 @@ function AccountManagement() {
                   <th scope="col">Email</th>
                   <th scope="col">Flat</th>
                   <th scope="col">Role</th>
+                  <th scope="col">2FA status</th>
                   <th scope="col">Action</th>
                 </tr>
               </thead>
@@ -215,8 +243,17 @@ function AccountManagement() {
                           account.role
                         )}
                       </td>
+                      <td>{account.accountStatus === "active" && account.totpEnabled ? "Active" : "Pending enrollment"}</td>
                       <td>
-                        {canChangeRole ? (
+                        {account.role === "staff" ? (
+                          <button
+                            type="button"
+                            disabled={savingEmail === account.email}
+                            onClick={() => resetStaffTwoFactor(account)}
+                          >
+                            {savingEmail === account.email ? "Working..." : "Reset 2FA"}
+                          </button>
+                        ) : canChangeRole ? (
                           <button
                             type="button"
                             disabled={selectedRole === account.role || savingEmail === account.email}

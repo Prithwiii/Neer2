@@ -79,6 +79,34 @@ test("admin accounts are valid without a flat while resident and committee accou
     );
 });
 
+test("staff activation accounts may start without passwords but remain pending 2FA", async () => {
+    const staff = new User({
+        username: "pending-staff",
+        email: "pending-staff@example.com",
+        role: "staff",
+        accountStatus: "pending_2fa",
+        activationCodeHash: "one-way-hash"
+    });
+
+    test("admin accounts require 2FA enrollment without a forced password reset", async () => {
+        const admin = new User({
+            username: "seed-admin",
+            email: "seed-admin@example.com",
+            password: "configured-seed-password",
+            role: "admin"
+        });
+
+        await assert.doesNotReject(() => admin.validate());
+        assert.equal(admin.accountStatus, "pending_2fa");
+        assert.equal(admin.totpEnabled, false);
+        assert.equal(User.schema.path("mustChangePassword"), undefined);
+    });
+
+    await assert.doesNotReject(() => staff.validate());
+    assert.equal(staff.accountStatus, "pending_2fa");
+    assert.equal(staff.totpEnabled, false);
+});
+
 test("family sheet access remains limited to owner and listed members", () => {
     const sheet = {
         owner: { _id: "owner-id" }

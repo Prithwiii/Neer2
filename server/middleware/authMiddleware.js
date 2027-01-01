@@ -2,6 +2,9 @@ import { USER_ROLES } from "../models/User.js";
 import { SESSION_COOKIE_NAME, getSessionCookieOptions } from "../config/session.js";
 import { resolveUserSession } from "../services/serverSession.js";
 
+export const hasCompletedSecondFactor = (user) =>
+    user?.accountStatus === "active" && user.totpEnabled === true;
+
 const createProtectMiddleware = (touch) => async (req, res, next) => {
     const token = req.cookies?.[SESSION_COOKIE_NAME];
     if (!token) {
@@ -21,6 +24,16 @@ const createProtectMiddleware = (touch) => async (req, res, next) => {
         const { session, user } = resolved;
         if (!USER_ROLES.includes(user.role)) {
             return res.status(403).json({ message: "This account has an invalid role" });
+        }
+        if (!hasCompletedSecondFactor(user)) {
+            await session.deleteOne();
+            res.clearCookie(
+                SESSION_COOKIE_NAME,
+                getSessionCookieOptions(undefined)
+            );
+            return res.status(403).json({
+                message: "Complete two-factor authentication before accessing the app"
+            });
         }
 
         req.user = user;

@@ -33,6 +33,7 @@
     "ecc:rewrap": "node scripts/setupEccKeys.js --rewrap",
     "ecc:migrate": "node scripts/encryptEccFeatureData.js --confirm",
     "ecc:reencrypt": "node scripts/reencryptEccFeatureData.js --confirm",
+    "auth:migrate-2fa": "node scripts/migrateMandatoryTwoFactor.js --confirm",
     "user-data:setup": "node scripts/setupUserDataKeys.js",
     "user-data:reset": "node scripts/resetUserDataCrypto.js",
     "test": "node --test"

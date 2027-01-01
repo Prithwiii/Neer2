@@ -7,6 +7,10 @@ const serverSessionSchema = new mongoose.Schema(
             ref: "User",
             required: true
         },
+        tokenVersion: {
+            type: Number,
+            default: 0
+        },
         tokenHash: {
             type: String,
             required: true,

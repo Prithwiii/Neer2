@@ -7,6 +7,17 @@ const totpChallengeSchema = new mongoose.Schema(
             ref: "User",
             required: true
         },
+        purpose: {
+            type: String,
+            enum: [
+                "login",
+                "enroll",
+                "setup_code",
+                "complete_enrollment"
+            ],
+            default: "login",
+            required: true
+        },
         tokenHash: {
             type: String,
             required: true,

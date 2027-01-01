@@ -11,6 +11,9 @@ import {
 export const hashSessionToken = (token) =>
     createHash("sha256").update(token).digest("hex");
 
+export const isSessionVersionCurrent = (session, user) =>
+    (session.tokenVersion || 0) === (user.tokenVersion || 0);
+
 export const getIdleExpiry = (now, absoluteExpiresAt) =>
     new Date(
         Math.min(
@@ -43,6 +46,8 @@ export const clearSessionCookie = (res) => {
 };
 
 export const createUserSession = async (userId) => {
+    const user = await User.findById(userId).select("tokenVersion");
+    if (!user) throw new Error("Cannot create a session for a missing account");
     const now = new Date();
     const absoluteExpiresAt = new Date(
         now.getTime() + SESSION_ABSOLUTE_TIMEOUT_MS
@@ -51,6 +56,7 @@ export const createUserSession = async (userId) => {
     const token = randomBytes(32).toString("base64url");
     const session = await ServerSession.create({
         user: userId,
+        tokenVersion: user.tokenVersion || 0,
         tokenHash: hashSessionToken(token),
         lastActivityAt: now,
         expiresAt,
@@ -76,6 +82,10 @@ export const resolveUserSession = async (token, { touch = true } = {}) => {
 
     const user = await User.findById(session.user).select("-password");
     if (!user) {
+        await session.deleteOne();
+        return null;
+    }
+    if (!isSessionVersionCurrent(session, user)) {
         await session.deleteOne();
         return null;
     }

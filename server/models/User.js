@@ -24,7 +24,9 @@ const userSchema = new mongoose.Schema(
         },
         password: {
             type: String,
-            required: true
+            required: function () {
+                return !this.activationCodeHash;
+            }
         },
         role: {
             type: String,
@@ -55,6 +57,36 @@ const userSchema = new mongoose.Schema(
         totpEnabled: {
             type: Boolean,
             default: false
+        },
+        accountStatus: {
+            type: String,
+            enum: ["pending_2fa", "active"],
+            default: "pending_2fa"
+        },
+        activationCodeHash: {
+            type: String,
+            select: false
+        },
+        activationCodeExpiresAt: {
+            type: Date,
+            select: false
+        },
+        setupCodeHash: {
+            type: String,
+            select: false
+        },
+        setupCodeExpiresAt: {
+            type: Date,
+            select: false
+        },
+        recoveryCodeHashes: {
+            type: [String],
+            default: [],
+            select: false
+        },
+        tokenVersion: {
+            type: Number,
+            default: 0
         },
         lastTotpStep: {
             type: Number,
