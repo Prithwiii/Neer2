@@ -17,6 +17,16 @@ This custom cryptography is for coursework only and is not suitable for real
 sensitive data. RSA-OAEP with a 3072-bit key limits each directly encrypted
 field to 318 UTF-8 bytes.
 
+## Househelp posting encryption
+
+Househelp posting details are encrypted at rest with the versioned feature RSA
+keyring, then decrypted by the server for authenticated clients. This is not
+end-to-end encryption; the server can read the details. After backing up
+MongoDB and configuring the feature keyring, stop the server and run
+`npm run rsa:migrate` from `server` to encrypt existing plaintext househelp
+postings. This command also migrates legacy plaintext data in other supported
+features.
+
 ## Reusable digest and MAC utilities
 
 `utils/sha256.js` already exports the project's SHA-256 digest as `sha256`.

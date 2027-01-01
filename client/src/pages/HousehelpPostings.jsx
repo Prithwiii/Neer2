@@ -5,7 +5,9 @@ import HousehelpCard from "../components/HousehelpCard";
 
 import {
     getHousehelpPostings,
-    closeHousehelpPosting
+    closeHousehelpPosting,
+    updateHousehelpPosting,
+    deleteHousehelpPosting,
 } from "../services/househelpService";
 
 const HousehelpPostings = () => {
@@ -63,6 +65,35 @@ const HousehelpPostings = () => {
             console.error(err);
             setError(err.message);
 
+        }
+    };
+
+    const handleEdit = async (id, postingData) => {
+        const updated = await updateHousehelpPosting(id, postingData);
+        setPostings((current) =>
+            current.map((posting) =>
+                posting._id === id ? updated : posting
+            )
+        );
+    };
+
+    const handleDelete = async (id) => {
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this posting?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            await deleteHousehelpPosting(id);
+            setPostings((current) =>
+                current.filter((posting) => posting._id !== id)
+            );
+        } catch (err) {
+            console.error(err);
+            setError(err.message);
         }
     };
 
@@ -125,6 +156,8 @@ const HousehelpPostings = () => {
                                 posting={posting}
                                 isAuthenticated={isAuthenticated}
                                 onClose={handleClose}
+                                onEdit={handleEdit}
+                                onDelete={handleDelete}
                             />
 
                         ))}

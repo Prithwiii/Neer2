@@ -11,6 +11,7 @@ import Proposal from "../models/proposal.js";
 import Complaint from "../models/Complaint.js";
 import Notice from "../models/Notice.js";
 import Alert from "../models/Alert.js";
+import HousehelpPosting from "../models/HousehelpPosting.js";
 
 const models = [
     ["bills", Bill],
@@ -20,7 +21,8 @@ const models = [
     ["maintenance items", Maintenance],
     ["complaints", Complaint],
     ["notices", Notice],
-    ["alerts", Alert]
+    ["alerts", Alert],
+    ["househelp postings", HousehelpPosting]
 ];
 
 if (!process.argv.includes("--confirm")) {

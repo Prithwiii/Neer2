@@ -2,25 +2,9 @@ import mongoose from "mongoose";
 
 const househelpPostingSchema = new mongoose.Schema(
     {
-        residentName: {
-            type: String,
+        encryptedData: {
+            type: mongoose.Schema.Types.Mixed,
             required: true,
-            trim: true,
-        },
-        flatNumber: {
-            type: String,
-            required: true,
-            trim: true,
-        },
-        hours: {
-            type: String,
-            required: true,
-            trim: true,
-        },
-        mobileNumber: {
-            type: String,
-            required: true,
-            trim: true,
         },
         status: {
             type: String,

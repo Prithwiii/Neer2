@@ -53,6 +53,37 @@ export const createHousehelpPosting = async (postingData) => {
   return data;
 };
 
+export const updateHousehelpPosting = async (postingId, postingData) => {
+  const response = await sessionFetch(`${HH_URL}/${postingId}`, {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(postingData),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to update posting");
+  }
+
+  return data;
+};
+
+export const deleteHousehelpPosting = async (postingId) => {
+  const response = await sessionFetch(`${HH_URL}/${postingId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to delete posting");
+  }
+
+  return data;
+};
+
 export const closeHousehelpPosting = async (postingId) => {
   const response = await sessionFetch(`${HH_URL}/${postingId}/close`, {
     method: "PATCH",
