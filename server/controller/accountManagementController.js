@@ -1,6 +1,7 @@
+import { createHash, randomBytes } from "node:crypto";
 import User from "../models/User.js";
+import ServerSession from "../models/ServerSession.js";
 import { RSA_OAEP_MAX_BYTES } from "../services/userDataCrypto.js";
-import { hashPassword } from "../utils/hashPassword.js";
 import {
     findUserByEmail,
     findUserByEmailOrUsername
@@ -8,7 +9,16 @@ import {
 
 const MANAGEABLE_ROLES = ["resident", "committee"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ACCOUNT_FIELDS = "username email role flatNumber";
+const ACCOUNT_FIELDS = "username email role flatNumber accountStatus totpEnabled";
+const SETUP_CODE_TTL_MS = 24 * 60 * 60 * 1000;
+
+const createOneTimeCode = () => {
+    const code = randomBytes(24).toString("base64url");
+    return {
+        code,
+        hash: createHash("sha256").update(code, "utf8").digest("hex")
+    };
+};
 
 export const getAccounts = async (req, res) => {
     try {
@@ -71,17 +81,15 @@ export const updateAccountRole = async (req, res) => {
 
 export const createStaffAccount = async (req, res) => {
     try {
-        const { username, email, password } = req.body ?? {};
+        const { username, email } = req.body ?? {};
         if (
             typeof username !== "string" ||
             !username.trim() ||
             typeof email !== "string" ||
-            !email.trim() ||
-            typeof password !== "string" ||
-            !password.trim()
+            !email.trim()
         ) {
             return res.status(400).json({
-                message: "Username, email, and an initial password are required"
+                message: "Username and email are required"
             });
         }
 
@@ -111,21 +119,28 @@ export const createStaffAccount = async (req, res) => {
             });
         }
 
+        const { code, hash } = createOneTimeCode();
         const user = await User.create({
             username: normalizedUsername,
             email: normalizedEmail,
-            password: await hashPassword(password),
-            role: "staff"
+            role: "staff",
+            accountStatus: "pending_2fa",
+            totpEnabled: false,
+            activationCodeHash: hash,
+            activationCodeExpiresAt: new Date(Date.now() + SETUP_CODE_TTL_MS)
         });
 
         res.status(201).json({
-            message: "Staff account created. Share the initial password securely.",
+            message: "Staff account created. Give the one-time activation code to the staff member.",
+            activationCode: code,
             user: {
                 _id: user._id,
                 username: user.username,
                 email: user.email,
                 role: user.role,
-                flatNumber: null
+                flatNumber: null,
+                accountStatus: user.accountStatus,
+                totpEnabled: user.totpEnabled
             }
         });
     } catch (error) {
@@ -140,5 +155,56 @@ export const createStaffAccount = async (req, res) => {
 
         console.error("Failed to create staff account:", error);
         res.status(500).json({ message: "Failed to create staff account" });
+    }
+};
+
+export const resetStaffTwoFactor = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.id)
+            .select("+totpSecret +recoveryCodeHashes +activationCodeHash +setupCodeHash");
+        if (!user || user.role !== "staff") {
+            return res.status(404).json({ message: "Staff account not found" });
+        }
+
+        const { code, hash } = createOneTimeCode();
+        const needsActivation = !user.password;
+        user.accountStatus = "pending_2fa";
+        user.totpEnabled = false;
+        user.totpSecret = null;
+        user.lastTotpStep = -1;
+        user.recoveryCodeHashes = [];
+        user.tokenVersion = (user.tokenVersion || 0) + 1;
+        if (needsActivation) {
+            user.activationCodeHash = hash;
+            user.activationCodeExpiresAt = new Date(Date.now() + SETUP_CODE_TTL_MS);
+            user.setupCodeHash = undefined;
+            user.setupCodeExpiresAt = undefined;
+        } else {
+            user.setupCodeHash = hash;
+            user.setupCodeExpiresAt = new Date(Date.now() + SETUP_CODE_TTL_MS);
+            user.activationCodeHash = undefined;
+            user.activationCodeExpiresAt = undefined;
+        }
+        await user.save();
+        await ServerSession.deleteMany({ user: user._id });
+
+        res.status(200).json({
+            message: needsActivation
+                ? "Activation code regenerated. Give it to the staff member."
+                : "Two-factor reset. Give the setup code to the staff member.",
+            setupCode: code,
+            user: {
+                _id: user._id,
+                username: user.username,
+                email: user.email,
+                role: user.role,
+                flatNumber: user.flatNumber || null,
+                accountStatus: user.accountStatus,
+                totpEnabled: user.totpEnabled
+            }
+        });
+    } catch (error) {
+        console.error("Failed to reset staff two-factor authentication:", error);
+        res.status(500).json({ message: "Failed to reset staff two-factor authentication" });
     }
 };

@@ -239,8 +239,20 @@ function App() {
           path="/login"
           element={
             <Auth
+              key="login"
               isAuthenticated={Boolean(user)}
               onLogin={handleLogin}
+            />
+          }
+        />
+        <Route
+          path="/activate"
+          element={
+            <Auth
+              key="activate"
+              isAuthenticated={Boolean(user)}
+              onLogin={handleLogin}
+              initialMode="activate"
             />
           }
         />

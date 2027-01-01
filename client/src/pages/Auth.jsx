@@ -1,83 +1,180 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 import API_URL from "../config/api";
 import { sessionFetch } from "../services/sessionFetch";
 
-// const API = "http://localhost:5000/api/auth";
-
-function Auth({ isAuthenticated, onLogin }) {
-  const [mode, setMode] = useState("login");
+function Auth({ isAuthenticated, onLogin, initialMode = "login" }) {
+  const [mode, setMode] = useState(initialMode);
+  const [flow, setFlow] = useState("credentials");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [flatNumber, setFlatNumber] = useState("");
+  const [setup, setSetup] = useState(null);
+  const [recoveryCodes, setRecoveryCodes] = useState([]);
   const [message, setMessage] = useState("");
-  const [totpRequired, setTotpRequired] = useState(false);
-  const [totpCode, setTotpCode] = useState("");
+  const [busy, setBusy] = useState(false);
 
   if (isAuthenticated) {
-    // return <Navigate to="/proposals" replace />;
     return <Navigate to="/dashboard" replace />;
   }
 
+  const startEnrollment = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(`${API_URL}/api/auth/totp/setup`, {
+        method: "POST",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Could not start authenticator setup");
+      }
+      setSetup(data);
+      setCode("");
+      setFlow("enroll");
+    } catch (error) {
+      setMessage(error.message || "Could not start authenticator setup");
+      setFlow("enroll");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const readResponse = async (response, fallback) => {
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || fallback);
+    }
+    return data;
+  };
+
   const handleRegister = async (event) => {
     event.preventDefault();
-    // const response = await fetch(API + "/register", {
-    const response = await sessionFetch(`${API_URL}/api/auth/register`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ username, email, password, flatNumber }),
-    });
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(`${API_URL}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, email, password, flatNumber }),
+      });
+      const data = await readResponse(response, "Registration failed");
+      if (data.enrollmentRequired) await startEnrollment();
+    } catch (error) {
+      setMessage(error.message || "Registration failed");
+    } finally {
+      setBusy(false);
+    }
+  };
 
-    const data = await response.json();
-    setMessage(data.message || (response.ok ? "Registration successful" : "Registration failed"));
-    if (response.ok && data._id) {
-      onLogin(data);
+  const handleActivate = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(`${API_URL}/api/auth/activate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code, password }),
+      });
+      const data = await readResponse(response, "Staff activation failed");
+      if (data.enrollmentRequired) await startEnrollment();
+    } catch (error) {
+      setMessage(error.message || "Staff activation failed");
+    } finally {
+      setBusy(false);
     }
   };
 
   const handleLogin = async (event) => {
     event.preventDefault();
-    // const response = await fetch(API + "/login", {
-    const response = await sessionFetch(`${API_URL}/api/auth/login`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const data = await response.json();
-    if (response.ok && data.totpRequired) {
-      setTotpRequired(true);
-      setMessage("");
-      return;
-    }
-    setMessage(data.message || (response.ok ? "Login successful" : "Login failed"));
-
-    if (response.ok && data._id) {
-      onLogin(data);
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(`${API_URL}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await readResponse(response, "Login failed");
+      if (data.totpRequired) {
+        setFlow("totp");
+      } else if (data.enrollmentRequired) {
+        await startEnrollment();
+      } else if (data.setupCodeRequired) {
+        setCode("");
+        setFlow("setup-code");
+      } else if (data._id) {
+        onLogin(data);
+      }
+    } catch (error) {
+      setMessage(error.message || "Login failed");
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleTotpLogin = async (event) => {
+  const submitCode = async (event, endpoint, fallback, onSuccess) => {
     event.preventDefault();
-    const response = await sessionFetch(`${API_URL}/api/auth/login/totp`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ code: totpCode }),
-    });
-
-    const data = await response.json();
-    setMessage(data.message || (response.ok ? "Login successful" : "Login failed"));
-    if (response.ok && data._id) {
-      onLogin(data);
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(`${API_URL}/api/auth/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await readResponse(response, fallback);
+      setCode("");
+      await onSuccess(data);
+    } catch (error) {
+      setMessage(error.message || fallback);
+    } finally {
+      setBusy(false);
     }
   };
+
+  const verifyEnrollment = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(`${API_URL}/api/auth/totp/enable`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await readResponse(response, "Could not enable two-factor authentication");
+      setRecoveryCodes(data.recoveryCodes || []);
+      setCode("");
+      setFlow("recovery");
+    } catch (error) {
+      setMessage(error.message || "Could not enable two-factor authentication");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const finishEnrollment = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(`${API_URL}/api/auth/totp/complete`, {
+        method: "POST",
+      });
+      const data = await readResponse(response, "Could not finish enrollment");
+      onLogin(data);
+    } catch (error) {
+      setMessage(error.message || "Could not finish enrollment");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isCredentials = flow === "credentials";
 
   return (
     <div className="auth-page nx auth-page-shell">
@@ -92,95 +189,140 @@ function Auth({ isAuthenticated, onLogin }) {
           </div>
           <div className="auth-intro-copy">
             <p className="auth-eyebrow">Your community, connected</p>
-            <h1>{mode === "register" ? "Make your building feel closer." : "Welcome back to your community."}</h1>
-            <p>{mode === "register" ? "Create your NEER account to stay connected with the people and services around you." : "Sign in to keep up with your building, your neighbours, and the things that matter at home."}</p>
+            <h1>{mode === "register" ? "Make your building feel closer." : "Welcome to your community."}</h1>
+            <p>Protect your account with a password and an authenticator-app code.</p>
           </div>
         </aside>
 
         <section className="auth-panel">
-          {!totpRequired && (
+          {isCredentials && (
             <div className="auth-toggle">
               <button className={mode === "login" ? "active" : ""} type="button" onClick={() => setMode("login")}>Login</button>
               <button className={mode === "register" ? "active" : ""} type="button" onClick={() => setMode("register")}>Register</button>
+              <button className={mode === "activate" ? "active" : ""} type="button" onClick={() => setMode("activate")}>Activate staff</button>
             </div>
           )}
-          {mode === "register" ? (
+
+          {isCredentials && mode === "register" ? (
             <form onSubmit={handleRegister} className="auth-form">
               <div className="auth-form-heading">
                 <p className="auth-eyebrow">New to NEER</p>
                 <h2>Create your account</h2>
-                <p>Set up your profile in a few simple steps.</p>
+                <p>You’ll enroll an authenticator app before accessing the app.</p>
               </div>
               <label htmlFor="register-username">Username</label>
-              <input id="register-username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Your name" required />
+              <input id="register-username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Your name" required />
               <label htmlFor="register-flat">Flat number</label>
-              <input
-                id="register-flat"
-                value={flatNumber}
-                onChange={(e) => setFlatNumber(e.target.value.toUpperCase())}
-                placeholder="e.g. 10-A"
-                pattern="[0-9]+-[A-Z]"
-                title="Use the format 10-A"
-                required
-              />
+              <input id="register-flat" value={flatNumber} onChange={(event) => setFlatNumber(event.target.value.toUpperCase())} placeholder="e.g. 10-A" pattern="[0-9]+-[A-Z]" title="Use the format 10-A" required />
               <label htmlFor="register-email">Email address</label>
-              <input id="register-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
+              <input id="register-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required />
               <label htmlFor="register-password">Password</label>
-              <input id="register-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" required />
-              <p className="auth-role-note">Self-registration creates a resident account. Staff and committee roles must be assigned by an administrator.</p>
-              <button type="submit">Register</button>
+              <input id="register-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Create a password" required />
+              <p className="auth-role-note">Self-registration creates a resident account. Staff accounts are activated by an administrator.</p>
+              <button type="submit" disabled={busy}>{busy ? "Registering…" : "Register and set up 2FA"}</button>
             </form>
-          ) : totpRequired ? (
-            <form onSubmit={handleTotpLogin} className="auth-form">
+          ) : isCredentials && mode === "activate" ? (
+            <form onSubmit={handleActivate} className="auth-form">
               <div className="auth-form-heading">
-                <p className="auth-eyebrow">Two-factor authentication</p>
-                <h2>Verify it’s you</h2>
-                <p>Enter the six-digit code from your authenticator app.</p>
+                <p className="auth-eyebrow">Staff account</p>
+                <h2>Activate your account</h2>
+                <p>Ask your administrator for the one-time activation code.</p>
               </div>
-              <label htmlFor="login-totp-code">Authenticator code</label>
-              <input
-                id="login-totp-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                value={totpCode}
-                onChange={(event) => setTotpCode(event.target.value.replace(/\D/g, ""))}
-                placeholder="000000"
-                required
-              />
-              <button type="submit">Verify and login</button>
-              <button
-                className="secondary"
-                type="button"
-                onClick={() => {
-                  setTotpRequired(false);
-                  setTotpCode("");
-                  setMessage("");
-                }}
-              >
-                Back to password
-              </button>
+              <label htmlFor="activate-email">Email address</label>
+              <input id="activate-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
+              <label htmlFor="activate-code">One-time activation code</label>
+              <input id="activate-code" value={code} onChange={(event) => setCode(event.target.value.trim())} autoComplete="one-time-code" required />
+              <label htmlFor="activate-password">Create password</label>
+              <input id="activate-password" type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
+              <button type="submit" disabled={busy}>{busy ? "Activating…" : "Activate and set up 2FA"}</button>
             </form>
-          ) : (
+          ) : isCredentials ? (
             <form onSubmit={handleLogin} className="auth-form">
               <div className="auth-form-heading">
                 <p className="auth-eyebrow">Good to see you</p>
                 <h2>Sign in to NEER</h2>
-                <p>Your building is waiting for you.</p>
+                <p>Sign-in is completed only after two-factor verification.</p>
               </div>
               <label htmlFor="login-email">Email address</label>
-              <input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
+              <input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required />
               <label htmlFor="login-password">Password</label>
-              <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" required />
-              <button type="submit">Login</button>
+              <input id="login-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" autoComplete="current-password" required />
+              <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Continue"}</button>
             </form>
-          )}
-          <p className="auth-secure-note"><span aria-hidden="true">●</span> Your account details stay protected.</p>
+          ) : flow === "enroll" ? (
+            <div className="auth-form security-setup">
+              <div className="auth-form-heading">
+                <p className="auth-eyebrow">Required account setup</p>
+                <h2>Enroll an authenticator</h2>
+                <p>Scan the QR code and verify a current code before accessing NEER.</p>
+              </div>
+              {setup ? (
+                <>
+                  <ol>
+                    <li>Open Google Authenticator, Microsoft Authenticator, or another TOTP app.</li>
+                    <li>Scan the QR code or enter the secret manually.</li>
+                    <li>Enter the app’s six-digit code to finish setup.</li>
+                  </ol>
+                  <div className="security-qr"><QRCodeSVG value={setup.uri} size={220} /></div>
+                  <p className="security-manual-secret">
+                    <strong>Manual setup key</strong>
+                    <code>{setup.secret}</code>
+                  </p>
+                  <form onSubmit={verifyEnrollment} className="auth-form">
+                    <label htmlFor="enroll-code">Authenticator code</label>
+                    <input id="enroll-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} placeholder="000000" required />
+                    <button type="submit" disabled={busy}>{busy ? "Verifying…" : "Verify and continue"}</button>
+                  </form>
+                </>
+              ) : (
+                <button type="button" onClick={startEnrollment} disabled={busy}>
+                  {busy ? "Starting setup…" : "Retry authenticator setup"}
+                </button>
+              )}
+              <p className="security-clock-note">Keep your phone and server clocks set automatically.</p>
+            </div>
+          ) : flow === "recovery" ? (
+            <div className="auth-form">
+              <div className="auth-form-heading">
+                <p className="auth-eyebrow">Save these codes</p>
+                <h2>Recovery codes</h2>
+                <p>Each code works once if you lose access to your authenticator. Store them somewhere safe; they will not be shown again.</p>
+              </div>
+              <div className="auth-recovery-codes">
+                {recoveryCodes.map((recoveryCode) => <code key={recoveryCode}>{recoveryCode}</code>)}
+              </div>
+              <button type="button" onClick={finishEnrollment} disabled={busy}>
+                {busy ? "Finishing…" : "I saved my recovery codes"}
+              </button>
+            </div>
+          ) : flow === "totp" ? (
+            <form onSubmit={(event) => submitCode(event, "login/totp", "Two-factor verification failed", (data) => onLogin(data))} className="auth-form">
+              <div className="auth-form-heading">
+                <p className="auth-eyebrow">Two-factor authentication</p>
+                <h2>Verify it’s you</h2>
+                <p>Enter an authenticator code or an unused recovery code.</p>
+              </div>
+              <label htmlFor="login-totp-code">Authenticator or recovery code</label>
+              <input id="login-totp-code" value={code} onChange={(event) => setCode(event.target.value.trim())} autoComplete="one-time-code" required />
+              <button type="submit" disabled={busy}>{busy ? "Verifying…" : "Verify and login"}</button>
+            </form>
+          ) : flow === "setup-code" ? (
+            <form onSubmit={(event) => submitCode(event, "setup-code", "Invalid or expired setup code", async () => startEnrollment())} className="auth-form">
+              <div className="auth-form-heading">
+                <p className="auth-eyebrow">Administrator handoff</p>
+                <h2>Enter your setup code</h2>
+                <p>Enter the one-time code provided by your administrator to continue 2FA setup.</p>
+              </div>
+              <label htmlFor="staff-setup-code">Setup code</label>
+              <input id="staff-setup-code" value={code} onChange={(event) => setCode(event.target.value.trim())} autoComplete="one-time-code" required />
+              <button type="submit" disabled={busy}>{busy ? "Verifying…" : "Continue"}</button>
+            </form>
+          ) : null}
+
+          {message && <p role="status">{message}</p>}
+          <p className="auth-secure-note"><span aria-hidden="true">●</span> No protected page is available until both factors are verified.</p>
         </section>
       </div>
-      {message && <p role="status">{message}</p>}
     </div>
   );
 }

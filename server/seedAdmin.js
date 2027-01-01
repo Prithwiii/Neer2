@@ -21,7 +21,7 @@ const seedAdmin = async () => {
     const existingUser = await findUserByEmailOrUsername(
         ADMIN_EMAIL,
         ADMIN_USERNAME,
-        "username email role"
+        "username email role accountStatus totpEnabled"
     );
 
     if (existingUser) {
@@ -30,6 +30,11 @@ const seedAdmin = async () => {
             existingUser.username === ADMIN_USERNAME &&
             existingUser.role === "admin"
         ) {
+            const admin = await User.findById(existingUser._id)
+                .select("+totpSecret");
+            const isEnrolled = admin.totpEnabled && admin.totpSecret;
+            admin.accountStatus = isEnrolled ? "active" : "pending_2fa";
+            await admin.save();
             console.log("Seed admin account already exists.");
             return;
         }
@@ -43,7 +48,9 @@ const seedAdmin = async () => {
         username: ADMIN_USERNAME,
         email: ADMIN_EMAIL,
         password: await hashPassword(password),
-        role: "admin"
+        role: "admin",
+        accountStatus: "pending_2fa",
+        totpEnabled: false
     });
 
     console.log("Seed admin account created.");

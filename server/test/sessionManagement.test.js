@@ -5,9 +5,10 @@ import ServerSession from "../models/ServerSession.js";
 import { getSessionCookieOptions } from "../config/session.js";
 import {
     getIdleExpiry,
-    hashSessionToken
+    hashSessionToken,
+    isSessionVersionCurrent
 } from "../services/serverSession.js";
-import protect from "../middleware/authMiddleware.js";
+import protect, { hasCompletedSecondFactor } from "../middleware/authMiddleware.js";
 
 test("server-side session credentials are stored only as a hidden hash", () => {
     assert.equal(ServerSession.schema.path("tokenHash").options.select, false);
@@ -69,6 +70,16 @@ test("idle expiry never goes past the absolute session deadline", () => {
         getIdleExpiry(now, new Date("2026-12-31T09:00:00.000Z")).getTime(),
         now.getTime() + 30 * 60 * 1000
     );
+});
+
+test("protected access and sessions require the current enrolled 2FA state", () => {
+    assert.equal(hasCompletedSecondFactor({ accountStatus: "pending_2fa", totpEnabled: true }), false);
+    assert.equal(hasCompletedSecondFactor({ accountStatus: "active", totpEnabled: false }), false);
+    assert.equal(hasCompletedSecondFactor({ accountStatus: "active", totpEnabled: true }), true);
+
+    assert.equal(isSessionVersionCurrent({ tokenVersion: 2 }, { tokenVersion: 2 }), true);
+    assert.equal(isSessionVersionCurrent({ tokenVersion: 2 }, { tokenVersion: 3 }), false);
+    assert.equal(isSessionVersionCurrent({}, { tokenVersion: 0 }), true);
 });
 
 test("session cookies are HttpOnly, SameSite protected, and Secure in production", () => {

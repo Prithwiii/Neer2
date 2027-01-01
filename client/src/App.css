@@ -51,6 +51,10 @@ button.secondary { background:#fff; color:#000; }
 .security-settings-card p { margin:0; }
 .security-setup ol { padding-left:22px; line-height:1.7; }
 .security-qr { width:fit-content; margin:18px auto; padding:12px; border:1px solid var(--border); background:#fff; }
+.auth-recovery-codes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:14px; border:1px solid var(--border); border-radius:8px; }
+.auth-recovery-codes code { padding:6px; text-align:center; font-size:1rem; }
+.admin-one-time-code { display:grid; gap:8px; padding:12px; border:1px solid var(--nx-border-strong); border-radius:8px; background:var(--nx-soft); overflow-wrap:anywhere; }
+.admin-one-time-code code { font-size:1rem; font-weight:700; }
 .security-manual-secret { display:grid; gap:6px; }
 .security-manual-secret code { overflow-wrap:anywhere; padding:10px; background:var(--code-bg); }
 .security-settings-form { display:grid; gap:8px; max-width:420px; margin-top:14px; }
