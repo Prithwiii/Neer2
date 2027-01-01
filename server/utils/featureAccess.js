@@ -1,3 +1,5 @@
+import { hasCommitteePrivileges } from "../middleware/roleMiddleware.js";
+
 const idString = (value) => String(value?._id || value);
 
 export const getFamilySheetAccess = (sheet, memberIds, userId) => {
@@ -12,6 +14,14 @@ export const getFamilySheetAccess = (sheet, memberIds, userId) => {
 
 export const canEditFamilyExpense = (isOwner, addedBy, userId) =>
     isOwner || idString(addedBy) === idString(userId);
+
+export const canEditHousehelpPosting = (postedBy, user) =>
+    Boolean(postedBy && user?._id) &&
+    idString(postedBy) === idString(user._id);
+
+export const canDeleteHousehelpPosting = (postedBy, user) =>
+    canEditHousehelpPosting(postedBy, user) ||
+    hasCommitteePrivileges(user?.role);
 
 export const upsertProposalVote = (votes, residentId, vote) => {
     const existing = votes.find(

@@ -19,7 +19,7 @@ export const registerGuest = async (guestData) => {
 
     const data = await response.json();
     if (!response.ok) {
-        throw new Erro(data.message || "Failed to register guest.");
+        throw new Error(data.message || "Failed to register guest.");
     }
 
     return data;
