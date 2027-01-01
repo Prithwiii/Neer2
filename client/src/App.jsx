@@ -34,6 +34,7 @@ import Maintenance from "./pages/Maintenance";
 import Chat from "./pages/Chat";
 import Alerts from "./pages/Alerts";
 import AccountManagement from "./pages/AccountManagement";
+import AdminPasswordResetRequests from "./pages/AdminPasswordResetRequests";
 import SecuritySettings from "./pages/SecuritySettings";
 import { disconnectSocket } from "./services/socket";
 import API_URL from "./config/api";
@@ -442,10 +443,16 @@ function App() {
           )}
 
           {role === "admin" && (
-            <Route
-              path="/admin/accounts"
-              element={<AccountManagement />}
-            />
+            <>
+              <Route
+                path="/admin/accounts"
+                element={<AccountManagement />}
+              />
+              <Route
+                path="/admin/password-reset-requests"
+                element={<AdminPasswordResetRequests />}
+              />
+            </>
           )}
 
           {/* Contact Directory */}

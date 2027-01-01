@@ -5,7 +5,7 @@ const SESSION_EXPIRY_EVENT = "neer:session-expiry";
 
 const isAuthenticationEndpoint = (url) => {
   try {
-    return /\/api\/auth\/(login(?:\/totp)?|register|activate|setup-code|totp\/(?:setup|enable|complete))$/.test(
+    return /\/api\/auth\/(login(?:\/totp)?|register|activate|setup-code|password-reset\/(?:request|redeem)|totp\/(?:setup|enable|complete))$/.test(
       new URL(url, window.location.href).pathname
     );
   } catch {

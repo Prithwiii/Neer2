@@ -22,6 +22,8 @@ function Navbar({ profile, onLogout, onMenuClick }) {
     
     "/building-layout": "Building Layout",
     "/building-layout/manage": "Manage Building Layout",
+    "/admin/accounts": "Account Management",
+    "/admin/password-reset-requests": "Password Reset Requests",
     
     "/family-expenses": "Family Expenses",
     "/lost-found": "Lost & Found",
@@ -45,6 +47,16 @@ function Navbar({ profile, onLogout, onMenuClick }) {
   };
 
   const pageName = matchPageName(location.pathname);
+  const username = profile?.username || "User";
+  const initials = username
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+  const roleLabel = profile?.role
+    ? `${profile.role.charAt(0).toUpperCase()}${profile.role.slice(1)}`
+    : "Account";
 
   return (
     <header className="navbar">
@@ -69,26 +81,66 @@ function Navbar({ profile, onLogout, onMenuClick }) {
             type="button"
             className="profile-trigger"
             aria-expanded={profileOpen}
+            aria-controls="navbar-profile-dropdown"
+            aria-label={`Account menu for ${username}`}
             onClick={() => setProfileOpen((open) => !open)}
           >
             <span className="profile-avatar" aria-hidden="true">
-              {(profile?.username || "U").charAt(0).toUpperCase()}
+              {initials || "U"}
             </span>
-            <span className="navbar-username">
-              {profile ? `${profile.username}${profile.flatNumber ? ` : ${profile.flatNumber}` : ""}` : "User"}
+            <span className="profile-trigger-copy">
+              <span className="navbar-username">{username}</span>
+              <span className="profile-trigger-meta">
+                {profile?.flatNumber
+                  ? `${roleLabel} · Flat ${profile.flatNumber}`
+                  : roleLabel}
+              </span>
             </span>
             <span className="profile-chevron" aria-hidden="true">⌄</span>
           </button>
 
           {profileOpen && (
-            <div className="profile-dropdown">
-              <p className="profile-dropdown-label">Signed in as</p>
-              <strong>{profile?.username || "User"}</strong>
-              {profile?.flatNumber && <span>{profile.flatNumber}</span>}
-              <button type="button" className="profile-logout" onClick={onLogout}>
+            <section
+              className="profile-dropdown"
+              id="navbar-profile-dropdown"
+              aria-label="Account profile"
+            >
+              <div className="profile-dropdown-heading">
+                <span className="profile-avatar profile-dropdown-avatar" aria-hidden="true">
+                  {initials || "U"}
+                </span>
+                <div className="profile-dropdown-identity">
+                  <strong>{username}</strong>
+                  <span className="profile-role-badge">{roleLabel}</span>
+                </div>
+              </div>
+              <dl className="profile-details">
+                <div>
+                  <dt>Email</dt>
+                  <dd>{profile?.email || "Not available"}</dd>
+                </div>
+                <div>
+                  <dt>Flat</dt>
+                  <dd>{profile?.flatNumber || "Not assigned"}</dd>
+                </div>
+                <div>
+                  <dt>Two-factor authentication</dt>
+                  <dd className={profile?.totpEnabled ? "profile-security-active" : ""}>
+                    {profile?.totpEnabled ? "Enabled" : "Not enabled"}
+                  </dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                className="profile-logout"
+                onClick={() => {
+                  setProfileOpen(false);
+                  onLogout();
+                }}
+              >
                 Sign out
               </button>
-            </div>
+            </section>
           )}
         </div>
       </div>

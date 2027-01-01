@@ -117,6 +117,57 @@ function Auth({ isAuthenticated, onLogin, initialMode = "login" }) {
     }
   };
 
+  const handlePasswordResetRequest = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(
+        `${API_URL}/api/auth/password-reset/request`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, flatNumber, email }),
+        }
+      );
+      const data = await readResponse(response, "Could not submit the request");
+      setPassword("");
+      setCode("");
+      setMessage(data.message);
+      setFlow("reset-requested");
+    } catch (error) {
+      setMessage(error.message || "Could not submit the request");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePasswordReset = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await sessionFetch(
+        `${API_URL}/api/auth/password-reset/redeem`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, password }),
+        }
+      );
+      const data = await readResponse(response, "Could not reset the password");
+      setCode("");
+      setPassword("");
+      setMessage(data.message);
+      setMode("login");
+      setFlow("credentials");
+    } catch (error) {
+      setMessage(error.message || "Could not reset the password");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submitCode = async (event, endpoint, fallback, onSuccess) => {
     event.preventDefault();
     setBusy(true);
@@ -221,6 +272,22 @@ function Auth({ isAuthenticated, onLogin, initialMode = "login" }) {
               <p className="auth-role-note">Self-registration creates a resident account. Staff accounts are activated by an administrator.</p>
               <button type="submit" disabled={busy}>{busy ? "Registering…" : "Register and set up 2FA"}</button>
             </form>
+          ) : isCredentials && mode === "forgot" ? (
+            <form onSubmit={handlePasswordResetRequest} className="auth-form">
+              <div className="auth-form-heading">
+                <p className="auth-eyebrow">Account recovery</p>
+                <h2>Request a password reset</h2>
+                <p>Enter the details associated with your resident or committee account. An administrator will review your request.</p>
+              </div>
+              <label htmlFor="reset-request-username">Username</label>
+              <input id="reset-request-username" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
+              <label htmlFor="reset-request-flat">Flat number</label>
+              <input id="reset-request-flat" value={flatNumber} onChange={(event) => setFlatNumber(event.target.value.toUpperCase())} placeholder="e.g. 10-A" pattern="[0-9]+-[A-Za-z]" required />
+              <label htmlFor="reset-request-email">Email address</label>
+              <input id="reset-request-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
+              <button type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit request"}</button>
+              <button type="button" className="auth-text-button" onClick={() => setMode("login")}>Back to login</button>
+            </form>
           ) : isCredentials && mode === "activate" ? (
             <form onSubmit={handleActivate} className="auth-form">
               <div className="auth-form-heading">
@@ -248,6 +315,8 @@ function Auth({ isAuthenticated, onLogin, initialMode = "login" }) {
               <label htmlFor="login-password">Password</label>
               <input id="login-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" autoComplete="current-password" required />
               <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Continue"}</button>
+              <button type="button" className="auth-text-button" onClick={() => { setMessage(""); setPassword(""); setCode(""); setMode("forgot"); }}>Forgot password?</button>
+              <button type="button" className="auth-text-button" onClick={() => { setMessage(""); setCode(""); setFlow("reset-code"); }}>I have a reset code</button>
             </form>
           ) : flow === "enroll" ? (
             <div className="auth-form security-setup">
@@ -316,6 +385,31 @@ function Auth({ isAuthenticated, onLogin, initialMode = "login" }) {
               <label htmlFor="staff-setup-code">Setup code</label>
               <input id="staff-setup-code" value={code} onChange={(event) => setCode(event.target.value.trim())} autoComplete="one-time-code" required />
               <button type="submit" disabled={busy}>{busy ? "Verifying…" : "Continue"}</button>
+            </form>
+          ) : flow === "reset-requested" ? (
+            <div className="auth-form">
+              <div className="auth-form-heading">
+                <p className="auth-eyebrow">Request submitted</p>
+                <h2>Await administrator review</h2>
+                <p>{message}</p>
+                <p>If approved, the administrator will give you a one-time reset code out of band. It expires after 24 hours.</p>
+              </div>
+              <button type="button" onClick={() => { setCode(""); setFlow("reset-code"); }}>I have a reset code</button>
+              <button type="button" className="auth-text-button" onClick={() => { setMessage(""); setFlow("credentials"); setMode("login"); }}>Back to login</button>
+            </div>
+          ) : flow === "reset-code" ? (
+            <form onSubmit={handlePasswordReset} className="auth-form">
+              <div className="auth-form-heading">
+                <p className="auth-eyebrow">Approved password reset</p>
+                <h2>Set a new password</h2>
+                <p>Enter the code from your administrator and choose a password. You will still need your authenticator code when you sign in.</p>
+              </div>
+              <label htmlFor="password-reset-code">One-time reset code</label>
+              <input id="password-reset-code" value={code} onChange={(event) => setCode(event.target.value.trim())} autoComplete="one-time-code" required />
+              <label htmlFor="password-reset-new-password">New password</label>
+              <input id="password-reset-new-password" type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
+              <button type="submit" disabled={busy}>{busy ? "Resetting…" : "Reset password"}</button>
+              <button type="button" className="auth-text-button" onClick={() => { setMessage(""); setFlow("credentials"); setMode("login"); }}>Back to login</button>
             </form>
           ) : null}
 
