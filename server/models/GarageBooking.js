@@ -1,5 +1,10 @@
 import mongoose from "mongoose";
 
+// An empty purpose stays empty, anything else is stored as ECIES ciphertext.
+export const ENCRYPTED_BOOKING_FIELDS = ["purpose"];
+
+export const bookingScope = ({ bookedBy }) => `garage-bookings/${bookedBy}`;
+
 const garageBookingSchema = new mongoose.Schema(
   {
     garage: {

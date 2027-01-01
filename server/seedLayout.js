@@ -1,4 +1,5 @@
 import BuildingLocation from "./models/BuildingLocation.js";
+import { decryptLocations, setLocationText } from "./services/locationCrypto.js";
 import { runSeed } from "./utils/runSeed.js";
 
 // The building is a 12 storey point tower with a basement: every residential
@@ -289,15 +290,25 @@ const seedLayout = async () => {
     let skipped = 0;
     let updated = 0;
 
+    const stored = await BuildingLocation.find();
+    const readable = await decryptLocations(stored);
+    // Creating more would duplicate locations that are not encrypted yet.
+    if (readable.length !== stored.length) {
+        throw new Error("Some locations cannot be decrypted. Run ecc:migrate first.");
+    }
+    const byId = new Map(stored.map((location) => [String(location._id), location]));
+
     for (const item of buildLayout()) {
 
-        const exists = await BuildingLocation.findOne({
-            name: item.name,
-            floor: item.floor
-        });
+        const match = readable.find(
+            (location) => location.name === item.name && location.floor === item.floor
+        );
+        const exists = match && byId.get(String(match._id));
 
         if (!exists) {
-            await BuildingLocation.create(item);
+            const location = new BuildingLocation(item);
+            await setLocationText(location, item);
+            await location.save();
             added++;
         } else if (item.category === "Flat") {
             let changed = false;
@@ -313,6 +324,8 @@ const seedLayout = async () => {
             }
 
             if (changed) {
+                // flatNumber is part of the integrity tag
+                await setLocationText(exists, match);
                 await exists.save();
                 updated++;
             } else {

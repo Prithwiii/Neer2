@@ -1,4 +1,5 @@
 import Garage from "./models/Garage.js";
+import { createEncryptedGarage, decryptGarages } from "./services/garageCrypto.js";
 import { runSeed } from "./utils/runSeed.js";
 
 const defaultGarages = [
@@ -10,10 +11,16 @@ const defaultGarages = [
 ];
 
 const seedGarages = async () => {
+  const stored = await Garage.find();
+  const existing = await decryptGarages(stored);
+  // Creating more would duplicate garages that are not encrypted yet.
+  if (existing.length !== stored.length) {
+    throw new Error("Some garages cannot be decrypted. Run ecc:migrate first.");
+  }
   for (const garage of defaultGarages) {
-    const exists = await Garage.findOne({ slotNumber: garage.slotNumber });
+    const exists = existing.some((item) => item.slotNumber === garage.slotNumber);
     if (!exists) {
-      await Garage.create(garage);
+      await createEncryptedGarage(garage);
       console.log(`Added garage ${garage.slotNumber}`);
     } else {
       console.log(`Already exists ${garage.slotNumber}`);

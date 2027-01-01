@@ -1,6 +1,7 @@
 import express from "express";
 import Resource from "../models/Resource.js";
 import Booking from "../models/Booking.js";
+import { decryptResource, decryptResources, setResourceText } from "../services/spaceCrypto.js";
 import protect from "../middleware/authMiddleware.js";
 import { hasCommitteePrivileges } from "../middleware/roleMiddleware.js";
 
@@ -9,7 +10,7 @@ const router = express.Router();
 // Get all common spaces and facilities
 router.get("/", protect, async (req, res) => {
   try {
-    const resources = await Resource.find().sort({ category: 1, name: 1 });
+    const resources = await decryptResources(await Resource.find());
 
     res.json(resources);
   } catch (error) {
@@ -30,7 +31,7 @@ router.post("/", protect, async (req, res) => {
 
     const { name, category, description } = req.body;
 
-    if (!name || !category) {
+    if (typeof name !== "string" || !name.trim() || !category) {
       return res.status(400).json({
         message: "Name and category are required",
       });
@@ -42,13 +43,11 @@ router.post("/", protect, async (req, res) => {
       });
     }
 
-    const resource = await Resource.create({
-      name,
-      category,
-      description,
-    });
+    const resource = new Resource({ category });
+    await setResourceText(resource, { name, description });
+    await resource.save();
 
-    res.status(201).json(resource);
+    res.status(201).json(await decryptResource(resource));
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -75,7 +74,7 @@ router.put("/:id", protect, async (req, res) => {
 
     const { name, category, description } = req.body;
 
-    if (!name || !category) {
+    if (typeof name !== "string" || !name.trim() || !category) {
       return res.status(400).json({
         message: "Name and category are required",
       });
@@ -87,12 +86,11 @@ router.put("/:id", protect, async (req, res) => {
       });
     }
 
-    resource.name = name;
     resource.category = category;
-    resource.description = description || "";
+    await setResourceText(resource, { name, description });
     await resource.save();
 
-    res.json(resource);
+    res.json(await decryptResource(resource));
   } catch (error) {
     res.status(500).json({
       message: error.message,

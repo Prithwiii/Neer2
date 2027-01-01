@@ -1,4 +1,5 @@
 import Resource from "./models/Resource.js";
+import { decryptResources, setResourceText } from "./services/spaceCrypto.js";
 import { runSeed } from "./utils/runSeed.js";
 
 const defaultResources = [
@@ -11,11 +12,19 @@ const defaultResources = [
 ];
 
 const seedResources = async () => {
+    const stored = await Resource.find();
+    const existing = await decryptResources(stored);
+    // Creating more would duplicate records that are not encrypted yet.
+    if (existing.length !== stored.length) {
+        throw new Error("Some spaces cannot be decrypted. Run ecc:migrate first.");
+    }
     for (const item of defaultResources) {
-        const exists = await Resource.findOne({ name: item.name });
+        const exists = existing.some((resource) => resource.name === item.name);
 
         if (!exists) {
-            await Resource.create(item);
+            const resource = new Resource({ category: item.category });
+            await setResourceText(resource, item);
+            await resource.save();
             console.log(`Added: ${item.name}`);
         } else {
             console.log(`Already exists: ${item.name}`);

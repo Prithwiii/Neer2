@@ -1,6 +1,11 @@
 import express from "express";
 import Booking from "../models/Booking.js";
 import Resource from "../models/Resource.js";
+import {
+  decryptResource,
+  decryptSpaceBookings,
+  encryptSpacePurpose,
+} from "../services/spaceCrypto.js";
 import protect from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -34,10 +39,10 @@ router.get("/", protect, async (req, res) => {
 router.get("/mine", protect, async (req, res) => {
   try {
     const bookings = await Booking.find({ bookedBy: req.user._id })
-      .populate("resource", "name category")
+      .populate("resource")
       .sort({ date: -1, startTime: -1 });
 
-    res.json(bookings);
+    res.json(await decryptSpaceBookings(bookings));
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -58,7 +63,7 @@ router.post("/", protect, async (req, res) => {
 
     const resource = await Resource.findById(resourceId);
 
-    if (!resource) {
+    if (!resource || !(await decryptResource(resource))) {
       return res.status(404).json({
         message: "Space or facility not found",
       });
@@ -100,18 +105,19 @@ router.post("/", protect, async (req, res) => {
       });
     }
 
-    const booking = await Booking.create({
+    const booking = new Booking({
       resource: resourceId,
       bookedBy: req.user._id,
       date,
       startTime,
       endTime,
-      purpose: purpose || "",
     });
+    booking.purpose = await encryptSpacePurpose(booking, purpose);
+    await booking.save();
 
-    await booking.populate("resource", "name category");
+    await booking.populate("resource");
 
-    res.status(201).json(booking);
+    res.status(201).json((await decryptSpaceBookings([booking]))[0]);
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -145,7 +151,7 @@ router.post("/:id/cancel", protect, async (req, res) => {
     booking.status = "cancelled";
     await booking.save();
 
-    res.json(booking);
+    res.json((await decryptSpaceBookings([booking]))[0]);
   } catch (error) {
     res.status(500).json({
       message: error.message,

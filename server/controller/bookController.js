@@ -1,4 +1,9 @@
 import Book from "../models/Book.js";
+import {
+    decryptBook,
+    decryptBooks,
+    encryptBookFields
+} from "../services/bookCrypto.js";
 
 //public GET /api/books
 
@@ -8,7 +13,7 @@ const getBooks = async (req, res) => {
             .populate("owner", "username email")
             .populate("borrowedBy", "username email");
         
-        res.status(200).json(books);
+        res.status(200).json(await decryptBooks(books));
     } catch (error) {
         res.status(500).json(
             {
@@ -27,13 +32,15 @@ const getBook = async (req, res) => {
             .populate("owner", "username email")
             .populate("borrowedBy", "username email");
 
-        if (!book) {
+        const plain = book && await decryptBook(book);
+
+        if (!plain) {
             return res.status(404).json({
                 message: "Book not found"
             });
         }
 
-        res.status(200).json(book);
+        res.status(200).json(plain);
     } catch (error) {
         res.status(500).json(
             {
@@ -50,20 +57,23 @@ const createBook = async (req, res) => {
     try {
         const { title, author, description } = req.body;
 
-        if (!title || !author) {
+        if (typeof title !== "string" || !title.trim() ||
+            typeof author !== "string" || !author.trim() ||
+            (description !== undefined && typeof description !== "string")) {
             return res.status(400).json({
                 message: "Title and author are required"
             });
         }
 
-        const book = await Book.create({
-            title,
-            author,
-            description,
-            owner: req.user._id
-        });
+        const book = new Book({ owner: req.user._id });
+        book.set(await encryptBookFields(book, {
+            title: title.trim(),
+            author: author.trim(),
+            description: description ?? ""
+        }));
+        await book.save();
 
-        res.status(201).json(book);
+        res.status(201).json(await decryptBook(book));
     } catch (error) {
         res.status(500).json({
             message: "Failed to create book",
@@ -76,7 +86,8 @@ const createBook = async (req, res) => {
 
 const borrowBook = async(req, res) => {
     try{
-        const book = await Book.findById(req.params.id);
+        const found = await Book.findById(req.params.id);
+        const book = found && await decryptBook(found) ? found : null;
 
         if (!book) {
             return res.status(400).json(
@@ -108,14 +119,16 @@ const borrowBook = async(req, res) => {
 
         book.available = false;
         book.borrowedBy = req.user._id;
-        book.borrowedAt = borrowedAt;
-        book.returnDate = returnDate;
+        book.set(await encryptBookFields(book, {
+            borrowedAt: borrowedAt.toISOString(),
+            returnDate: returnDate.toISOString()
+        }));
 
         await book.save();
 
         res.status(200).json({
             message: "Book borrowed successfully",
-            book
+            book: await decryptBook(book)
         });
 
     } catch (error) {
@@ -131,7 +144,8 @@ const borrowBook = async(req, res) => {
 
 const returnBook = async(req, res) => {
     try{
-        const book = await Book.findById(req.params.id);
+        const found = await Book.findById(req.params.id);
+        const book = found && await decryptBook(found) ? found : null;
 
         if (!book) {
             return res.status(404).json({
@@ -155,7 +169,7 @@ const returnBook = async(req, res) => {
         await book.save();
         res.status(200).json({
             message: "Book has been returned",
-            book
+            book: await decryptBook(book)
         });
 
     } catch(error) {

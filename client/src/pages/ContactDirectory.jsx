@@ -17,8 +17,9 @@ const categories = {
 // Same rules as the server, which is what actually enforces them.
 const managedCategories = {
   admin: ["emergency", "committee", "other"],
-  committee: ["emergency", "committee", "other"],
-  staff: ["staff"],
+  committee: ["committee", "other"],
+  staff: ["staff", "other"],
+  resident: ["other"],
 };
 
 function ContactForm({ contact, allowed, defaultCategory, onSave, onCancel }) {
