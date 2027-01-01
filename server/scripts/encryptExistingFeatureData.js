@@ -11,6 +11,8 @@ import Proposal from "../models/proposal.js";
 import Complaint from "../models/Complaint.js";
 import Notice from "../models/Notice.js";
 import Alert from "../models/Alert.js";
+import HousehelpPosting from "../models/HousehelpPosting.js";
+import Guest from "../models/Guest.js";
 
 const features = [
     {
@@ -52,6 +54,16 @@ const features = [
         name: "alerts",
         model: Alert,
         fields: ["title", "message", "severity", "type", "source", "externalId"]
+    },
+    {
+        name: "househelp postings",
+        model: HousehelpPosting,
+        fields: ["residentName", "flatNumber", "hours", "mobileNumber"]
+    },
+    {
+        name: "guest registrations",
+        model: Guest,
+        fields: ["residentName", "flatNumber", "visitDate", "guestName", "guestPhone"]
     }
 ];
 

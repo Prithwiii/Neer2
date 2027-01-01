@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+    canDeleteHousehelpPosting,
+    canEditHousehelpPosting,
     canEditFamilyExpense,
     getFamilySheetAccess,
     upsertProposalVote
@@ -20,6 +22,8 @@ import Maintenance from "../models/Maintenance.js";
 import Complaint from "../models/Complaint.js";
 import Notice from "../models/Notice.js";
 import Alert from "../models/Alert.js";
+import HousehelpPosting from "../models/HousehelpPosting.js";
+import Guest from "../models/Guest.js";
 import EncryptedKeyring from "../models/EncryptedKeyring.js";
 import User from "../models/User.js";
 
@@ -32,7 +36,9 @@ test("sensitive feature values have no plaintext model paths", () => {
         [Maintenance, ["itemName", "category", "lastServiced", "intervalDays", "nextMaintenance", "notes"]],
         [Complaint, ["title", "description", "flatNumber"]],
         [Notice, ["title", "description", "category"]],
-        [Alert, ["title", "message", "severity", "type", "source", "externalId"]]
+        [Alert, ["title", "message", "severity", "type", "source", "externalId"]],
+        [HousehelpPosting, ["residentName", "flatNumber", "hours", "mobileNumber"]],
+        [Guest, ["residentName", "flatNumber", "visitDate", "guestName", "guestPhone"]]
     ];
 
     for (const [model, plaintextFields] of models) {
@@ -101,6 +107,30 @@ test("family sheet access remains limited to owner and listed members", () => {
     assert.equal(canEditFamilyExpense(false, "author-id", "author-id"), true);
     assert.equal(canEditFamilyExpense(true, "author-id", "owner-id"), true);
     assert.equal(canEditFamilyExpense(false, "author-id", "member-id"), false);
+});
+
+test("househelp postings can be edited by their owner and deleted by owners or committee", () => {
+    const owner = { _id: "resident-1", role: "resident" };
+    const otherResident = { _id: "resident-2", role: "resident" };
+
+    assert.equal(canEditHousehelpPosting("resident-1", owner), true);
+    assert.equal(canEditHousehelpPosting("resident-1", otherResident), false);
+    assert.equal(canDeleteHousehelpPosting("resident-1", owner), true);
+    assert.equal(
+        canDeleteHousehelpPosting("resident-1", {
+            _id: "committee-1",
+            role: "committee"
+        }),
+        true
+    );
+    assert.equal(
+        canDeleteHousehelpPosting("resident-1", {
+            _id: "admin-1",
+            role: "admin"
+        }),
+        true
+    );
+    assert.equal(canDeleteHousehelpPosting("resident-1", otherResident), false);
 });
 
 test("a resident changing a vote updates their existing vote", () => {

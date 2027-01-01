@@ -2,33 +2,9 @@ import mongoose from "mongoose";
 
 const guestSchema = new mongoose.Schema(
     {
-        residentName: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        flatNumber: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        visitDate: {
-            type: Date,
+        encryptedData: {
+            type: mongoose.Schema.Types.Mixed,
             required: true
-        },
-
-        guestName: {
-            type: String,
-            required: true,
-            trim: true
-        },
-
-        guestPhone: {
-            type: String,
-            required: true,
-            trim: true
         },
 
         passcodeHash: {
