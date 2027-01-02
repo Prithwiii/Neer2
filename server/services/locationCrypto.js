@@ -2,7 +2,7 @@ import {
     ENCRYPTED_LOCATION_FIELDS,
     locationScope
 } from "../models/BuildingLocation.js";
-import { decryptRecords, encryptFields } from "./eciesService.js";
+import { decryptRecords, encryptFields } from "./eccService.js";
 
 // Sets the encrypted text fields. Call after floor, category and flatNumber are
 // set, because they are part of the integrity tag.

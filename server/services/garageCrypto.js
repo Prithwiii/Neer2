@@ -1,6 +1,6 @@
 import Garage, { ENCRYPTED_GARAGE_FIELDS, garageScope } from "../models/Garage.js";
 import { ENCRYPTED_BOOKING_FIELDS, bookingScope } from "../models/GarageBooking.js";
-import { decryptRecords, encryptFields } from "./eciesService.js";
+import { decryptRecords, encryptFields } from "./eccService.js";
 
 export const createEncryptedGarage = async (values) => {
   const garage = new Garage();

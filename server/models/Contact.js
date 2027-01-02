@@ -18,7 +18,7 @@ const contactSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
-    // each of these is stored as an ECIES ciphertext string
+    // each of these is stored as an ECC ciphertext string
     name: { type: String, required: true },
     phone: { type: String, required: true },
     designation: { type: String, required: true },

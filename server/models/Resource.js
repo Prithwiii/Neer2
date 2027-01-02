@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Stored as ECIES ciphertext strings.
+// Stored as ECC ciphertext strings.
 export const ENCRYPTED_RESOURCE_FIELDS = ["name", "description"];
 
 // category stays readable for filtering; it is covered by the integrity tag

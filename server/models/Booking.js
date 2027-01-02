@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// An empty purpose stays empty, anything else is stored as ECIES ciphertext.
+// An empty purpose stays empty, anything else is stored as ECC ciphertext.
 export const ENCRYPTED_SPACE_BOOKING_FIELDS = ["purpose"];
 
 export const spaceBookingScope = (booking) =>

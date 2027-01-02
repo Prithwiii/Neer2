@@ -1,5 +1,5 @@
-import { eciesDecryptText } from "../utils/ecc/decrypt.js";
-import { ECIES_ALGORITHM, eciesEncryptText } from "../utils/ecc/encrypt.js";
+import { eccDecryptText } from "../utils/ecc/decrypt.js";
+import { ECC_ALGORITHM, eccEncryptText } from "../utils/ecc/encrypt.js";
 import { readEccKeyring } from "./eccKeyManagement.js";
 
 // Each field is stored as its own string, in the same style as the RSA user
@@ -48,7 +48,7 @@ const unpackField = (stored) => {
 
     const tagEnd = EPHEMERAL_KEY_BYTES + TAG_BYTES;
     return {
-        algorithm: ECIES_ALGORITHM,
+        algorithm: ECC_ALGORITHM,
         keyId,
         ephemeralPublicKey: bytes.subarray(0, EPHEMERAL_KEY_BYTES).toString("base64"),
         tag: bytes.subarray(EPHEMERAL_KEY_BYTES, tagEnd).toString("base64"),
@@ -58,7 +58,7 @@ const unpackField = (stored) => {
 
 const decryptPackage = (keyring, encrypted, context) => {
     const key = findKey(keyring, encrypted?.keyId);
-    return eciesDecryptText(
+    return eccDecryptText(
         encrypted,
         { keyId: key.keyId, ...key.privateKey },
         context
@@ -86,7 +86,7 @@ export const encryptFields = async (scope, recordId, values) => {
         Object.entries(values).map(([field, value]) => [
             field,
             packField(
-                eciesEncryptText(
+                eccEncryptText(
                     value,
                     { keyId: key.keyId, ...key.publicKey },
                     fieldContext(scope, field, recordId)

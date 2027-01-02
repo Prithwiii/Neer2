@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// These are stored as ECIES ciphertext strings. The loan fields are only set
+// These are stored as ECC ciphertext strings. The loan fields are only set
 // while a book is borrowed.
 export const ENCRYPTED_BOOK_FIELDS = ["title", "author", "description"];
 export const ENCRYPTED_LOAN_FIELDS = ["borrowedAt", "returnDate"];

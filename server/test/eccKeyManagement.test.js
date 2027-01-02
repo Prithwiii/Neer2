@@ -13,7 +13,7 @@ import {
     decryptFields,
     decryptRecords,
     encryptFields
-} from "../services/eciesService.js";
+} from "../services/eccService.js";
 import EncryptedKeyring from "../models/EncryptedKeyring.js";
 import { generateEccKeyPair } from "../utils/ecc/keyPair.js";
 import { generateRsaKeyPair } from "../utils/rsa.js";

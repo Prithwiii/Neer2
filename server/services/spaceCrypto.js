@@ -3,7 +3,7 @@ import {
     spaceBookingScope
 } from "../models/Booking.js";
 import { ENCRYPTED_RESOURCE_FIELDS, resourceScope } from "../models/Resource.js";
-import { decryptRecords, encryptFields } from "./eciesService.js";
+import { decryptRecords, encryptFields } from "./eccService.js";
 
 // Sets the encrypted text fields on a resource. Call after setting category.
 export const setResourceText = async (resource, { name, description }) => {
