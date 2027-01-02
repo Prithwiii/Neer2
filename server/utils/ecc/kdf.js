@@ -29,7 +29,7 @@ export const x963Kdf = (sharedSecret, length, sharedInfo = Buffer.alloc(0)) => {
 // SEC 1 takes the encryption key first. With an XOR keystream as long as the
 // message, that would move the MAC key whenever the message length changes, so
 // the MAC key is taken first here. This is a deliberate deviation from SEC 1.
-export const deriveEciesKeys = (sharedSecret, ephemeralBytes, messageLength) => {
+export const deriveEccKeys = (sharedSecret, ephemeralBytes, messageLength) => {
     const output = x963Kdf(
         sharedSecret,
         MAC_KEY_BYTES + messageLength,

@@ -1,13 +1,13 @@
 import { computeSharedSecret } from "./ecdh.js";
-import { ECIES_ALGORITHM, MAX_PLAINTEXT_BYTES } from "./encrypt.js";
-import { deriveEciesKeys, xorKeystream } from "./kdf.js";
+import { ECC_ALGORITHM, MAX_PLAINTEXT_BYTES } from "./encrypt.js";
+import { deriveEccKeys, xorKeystream } from "./kdf.js";
 import { parsePrivateKey } from "./keyPair.js";
 import { bigintToFieldBytes, decodePoint } from "./point.js";
 import { verifyTag } from "./verifyTag.js";
 
 // One message for every kind of bad package, so errors do not reveal which
 // check failed.
-const INVALID_CIPHERTEXT = "Invalid ECIES ciphertext";
+const INVALID_CIPHERTEXT = "Invalid ECC ciphertext";
 
 const decodeBase64 = (value) => {
     if (typeof value !== "string") throw new Error(INVALID_CIPHERTEXT);
@@ -29,14 +29,14 @@ const decodeEphemeralKey = (bytes) => {
 };
 
 // `key` is { keyId, d }.
-export const eciesDecryptText = (encrypted, key, context = "") => {
+export const eccDecryptText = (encrypted, key, context = "") => {
     parsePrivateKey(key);
     if (typeof context !== "string") {
-        throw new Error("ECIES context must be a string");
+        throw new Error("ECC context must be a string");
     }
     if (
         !encrypted ||
-        encrypted.algorithm !== ECIES_ALGORITHM ||
+        encrypted.algorithm !== ECC_ALGORITHM ||
         typeof encrypted.keyId !== "string" ||
         encrypted.keyId !== key.keyId
     ) {
@@ -54,7 +54,7 @@ export const eciesDecryptText = (encrypted, key, context = "") => {
         key,
         decodeEphemeralKey(ephemeralBytes)
     );
-    const { macKey, keystream } = deriveEciesKeys(
+    const { macKey, keystream } = deriveEccKeys(
         sharedSecret,
         ephemeralBytes,
         ciphertext.length

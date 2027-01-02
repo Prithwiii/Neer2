@@ -5,7 +5,7 @@ import Contact, {
   ENCRYPTED_CONTACT_FIELDS,
   contactScope,
 } from "../models/Contact.js";
-import { decryptRecords, encryptFields } from "../services/eciesService.js";
+import { decryptRecords, encryptFields } from "../services/eccService.js";
 
 const MAX_TEXT_LENGTH = 100;
 const PHONE_NUMBER = /^\+?[0-9][0-9 ()-]{1,19}$/;

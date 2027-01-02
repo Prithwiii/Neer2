@@ -3,7 +3,7 @@ import Contact, {
   ENCRYPTED_CONTACT_FIELDS,
   contactScope,
 } from "./models/Contact.js";
-import { decryptRecords, encryptFields } from "./services/eciesService.js";
+import { decryptRecords, encryptFields } from "./services/eccService.js";
 
 // Only shared numbers are seeded. Staff and committee contacts are added by
 // those people themselves, so that each one has an owner.

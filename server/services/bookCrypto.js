@@ -3,7 +3,7 @@ import {
     ENCRYPTED_LOAN_FIELDS,
     bookScope
 } from "../models/Book.js";
-import { decryptRecords, encryptFields } from "./eciesService.js";
+import { decryptRecords, encryptFields } from "./eccService.js";
 
 export const encryptBookFields = (book, values) =>
     encryptFields(bookScope(book), book._id, values);

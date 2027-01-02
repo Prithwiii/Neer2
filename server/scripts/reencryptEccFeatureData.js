@@ -25,7 +25,7 @@ import GarageBooking, {
     ENCRYPTED_BOOKING_FIELDS,
     bookingScope
 } from "../models/GarageBooking.js";
-import { decryptFields, encryptFields } from "../services/eciesService.js";
+import { decryptFields, encryptFields } from "../services/eccService.js";
 
 // Add each feature here when it moves to ECC.
 const features = [

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// The text fields are stored as ECIES ciphertext strings.
+// The text fields are stored as ECC ciphertext strings.
 export const ENCRYPTED_GARAGE_FIELDS = [
   "name",
   "slotNumber",

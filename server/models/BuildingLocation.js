@@ -31,7 +31,7 @@ export const LOCATION_CATEGORIES = [
     "Other"
 ];
 
-// Stored as ECIES ciphertext strings.
+// Stored as ECC ciphertext strings.
 export const ENCRYPTED_LOCATION_FIELDS = ["name", "description", "openingHours"];
 
 // These stay readable because the app searches by them. They are covered by the
